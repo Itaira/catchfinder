@@ -2,3 +2,6 @@
 .DS_Store
 Code_Generated_Image.png
 .superpowers/
+
+supabase/.env.local
+supabase/.temp/
