@@ -131,7 +131,31 @@ document.getElementById("nanoDownload").addEventListener("click", downloadNano);
 
 // ---- Load / save -------------------------------------------------------------
 
+// ---- Tier (Pro dims the picker; Free gets the settings ad slot) --------------
+
+function applyTier() {
+  const pro = CF_TIERS.isPro();
+  document.getElementById("providers").classList.toggle("dimmed", pro);
+  document.getElementById("proNote").style.display = pro ? "" : "none";
+  CF_TIERS.ads.unmountAll();
+  if (!pro) {
+    CF_TIERS.ads.mountAd("settings", document.getElementById("settings-ad"), {
+      onCta: () => { document.getElementById("proSoon").style.display = ""; }
+    });
+  }
+}
+document.getElementById("devPro").addEventListener("change", (e) =>
+  e.target.checked ? chrome.storage.local.set({ cf_devTier: "pro" }) : chrome.storage.local.remove("cf_devTier"));
+
 async function load() {
+  await CF_TIERS.load();
+  applyTier();
+  CF_TIERS.onChange(applyTier);
+  if (/dev/i.test(chrome.runtime.getManifest().version_name || "")) {
+    document.getElementById("devRow").style.display = "";
+    const { cf_devTier } = await chrome.storage.local.get("cf_devTier");
+    document.getElementById("devPro").checked = cf_devTier === "pro";
+  }
   const cfg = await chrome.storage.local.get([...Object.values(fields), "cf_provider"]);
   for (const [id, key] of Object.entries(fields)) {
     const v = cfg[key] != null ? cfg[key] : defaults[key];

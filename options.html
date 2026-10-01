@@ -113,6 +113,58 @@
     .progress.show { display: block; }
     .progress > div { height: 100%; width: 0; background: var(--cf-accent); transition: width 0.2s; }
     @media (max-width: 520px) { .providers { grid-template-columns: 1fr; } }
+    .providers.dimmed { opacity: 0.45; pointer-events: none; }
+    .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+    #settings-ad { margin-top: 14px; }
+    #settings-ad .cf-ad-cta { margin-top: 0; padding: 5px 10px; font-size: 12px; }
+    #settings-ad:empty { display: none; }
+    /* ---- Ad slots (free tier) ------------------------------------------------ */
+
+    .cf-ad {
+      position: relative;
+      background: var(--cf-surface);
+      border: 1px solid var(--cf-line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .cf-ad-label {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--cf-muted);
+    }
+    .cf-ad-title { font-weight: 600; font-size: 13px; color: var(--cf-text); padding-right: 90px; }
+    .cf-ad-body { color: var(--cf-text-2); font-size: 12px; margin: 2px 0 8px; }
+    .cf-ad-cta {
+      display: inline-block;
+      background: var(--cf-accent-soft);
+      color: var(--cf-accent);
+      border: none;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .cf-ad-cta:hover { background: rgba(124, 116, 255, 0.26); }
+    .cf-ad-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px;
+      margin: 0;
+      border-radius: 7px;
+    }
+    .cf-ad-inline .cf-ad-label { position: static; }
+    .cf-ad-inline .cf-ad-title { font-size: 12px; padding: 0; }
+    .cf-ad-inline .cf-ad-body { display: none; }
+    .cf-ad-inline .cf-ad-cta { padding: 3px 8px; }
   </style>
 </head>
 <body>
@@ -138,6 +190,9 @@
       <span class="desc">Free, on-device, no key. Lower quality.</span>
     </label>
   </div>
+  <p class="hint" id="proNote" style="display:none">Pro uses Catch Finder Cloud — your own keys are ignored while you're signed in to Pro.</p>
+  <div id="settings-ad"></div>
+  <p class="hint" id="proSoon" style="display:none">Catch Finder Pro is coming soon — nothing to sign up for yet.</p>
 
   <!-- Gemini -->
   <div class="card section" id="section-gemini">
@@ -202,6 +257,12 @@
     <p class="note warn">Ranking quality is lower than the cloud models, and <b>Deep inspect</b> (photo analysis) may be unavailable — the built-in model can't always read images. Switch to Gemini or Claude for photo checks.</p>
   </div>
 
+  <div class="card" id="devRow" style="display:none">
+    <label>Developer</label>
+    <p class="hint">Force the Pro tier locally to test the ad-free / uncapped paths before the backend exists.</p>
+    <label class="check"><input type="checkbox" id="devPro" /> Force Pro tier</label>
+  </div>
+
   <div class="card">
     <label for="intent">Default search intent (optional)</label>
     <p class="hint">e.g. “resellable electronics”, “furniture for a first apartment”. Editable per-scan in the panel too.</p>
@@ -213,6 +274,7 @@
     </div>
   </div>
 
+  <script src="tiers.js"></script>
   <script src="options.js"></script>
 </body>
 </html>
