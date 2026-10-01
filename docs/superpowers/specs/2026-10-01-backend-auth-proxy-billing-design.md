@@ -15,8 +15,8 @@ provider keys, and Stripe turns subscriptions on and off.
 - **Pro proxy** that serves exactly the contract the extension already
   speaks (`/generate-json`, `/generate-text` SSE), with per-user metering and
   a 5,000 listings/day fair-use cap, using our Gemini key.
-- **Billing**: $4.99/month, 7-day free trial, Stripe Checkout + Customer
-  Portal, webhooks flip the tier. No card data ever touches the extension.
+- **Billing**: $4.99/month, billed immediately (no trial), Stripe Checkout +
+  Customer Portal, webhooks flip the tier. No card data ever touches the extension.
 - Everything runs on one Supabase project (Auth, Postgres, Edge Functions);
   secrets live only in Supabase function secrets.
 
@@ -38,7 +38,7 @@ provider keys, and Stripe turns subscriptions on and off.
 | Extension ID | Pinned with a `key` in `manifest.json` | The OAuth redirect URL embeds the ID; it must not change between dev and store |
 | Pro model | `gemini-3.8-flash` for rank, inspect and chat; same 5xx/429 ladder to `gemini-3.5-flash-lite` | Paid tier is rarely overloaded; ladder costs nothing to keep |
 | Pro cap | 5,000 listings scored / day, UTC day, enforced in `generate-json` for `kind: "rank"` | 20× Free; blocks scripted abuse of our key |
-| Price | $4.99 / month, 7-day trial, Stripe Checkout | Impulse range; margin is >95 % at expected usage |
+| Price | $4.99 / month, billed on checkout (no trial), Stripe Checkout | Impulse range; margin is >95 % at expected usage |
 | Tier source of truth | `profiles.tier` written only by the Stripe webhook (and the dev toggle locally) | Never trust the client for billing state |
 
 ## 1. Authentication
@@ -147,7 +147,7 @@ and `*` in dev; JSON errors `{ error: { message } }`; `_shared/`:
   JWT secret (`jose`), returns `{ userId, email }` or throws 401.
 - `profile.ts` — `getProfile(userId)` via service-role client;
   `requirePro(profile)` throws 402 unless `tier = 'pro'` and
-  `subscription_status in ('trialing','active','past_due')`.
+  `subscription_status in ('active','past_due')`.
 - `gemini.ts` — port of the worker's `callGemini` / `callGeminiText` (REST
   `generateContent` / `streamGenerateContent?alt=sse`, structured output
   via `responseJsonSchema`, 5xx backoff, ladder `3.8-flash → 3.5-flash-lite`,
@@ -163,9 +163,9 @@ Functions:
 | `generate-json` | POST | Pro | `{ kind, system, parts, schema, maxTokens }` → `{ result, model, usage: { in, out, thinking } }`. For `kind: "rank"`, `listings = number of lines in the first text part after the header` (the worker sends `index|price|title` lines); if `todayListings + listings > 5000` → 429 `"Pro daily fair-use limit reached"`. Images in `parts` are URLs; the function fetches fbcdn bytes and inlines them (as the worker does today). |
 | `generate-text` | POST | Pro | `{ kind, system, turns, images, maxTokens, stream }` → non-stream `{ text, sources: [], model, usage }`; stream: `text/event-stream` with `data: {"text":"…"}` chunks and a final `data: {"done":true,"sources":[],"model":"…"}`. Counts 1 request. |
 | `account` | GET | user | → `{ tier, subscription_status, current_period_end, usage_today: { listings, requests }, limits: { listings_per_day: 5000 } }` |
-| `create-checkout` | POST | user | → `{ url }` — Stripe Checkout Session (`mode: subscription`, price `STRIPE_PRICE_ID`, `subscription_data.trial_period_days: 7`, `client_reference_id = userId`, `customer_email`, reuse `stripe_customer_id` when present, `success_url` / `cancel_url` = a tiny static page in the Supabase project `public/` bucket or `https://catchfinder.app/thanks` placeholder). |
+| `create-checkout` | POST | user | → `{ url }` — Stripe Checkout Session (`mode: subscription`, price `STRIPE_PRICE_ID`, no trial, `client_reference_id = userId`, `customer_email`, reuse `stripe_customer_id` when present, `success_url` / `cancel_url` = a tiny static page in the Supabase project `public/` bucket or `https://catchfinder.app/thanks` placeholder). |
 | `portal` | POST | user | → `{ url }` — Customer Portal session for `stripe_customer_id`; 404 if none. |
-| `stripe-webhook` | POST | Stripe signature (`STRIPE_WEBHOOK_SECRET`), **no JWT** | Handles `checkout.session.completed` (link customer/subscription ids to the profile by `client_reference_id`), `customer.subscription.created|updated|deleted` (status + `current_period_end`; tier = `pro` iff status ∈ {trialing, active, past_due}, else `free`), `invoice.payment_failed` (status only). Idempotent: events are keyed by `id` in a small `stripe_events(id text primary key, received_at)` table; duplicates return 200 without side effects. |
+| `stripe-webhook` | POST | Stripe signature (`STRIPE_WEBHOOK_SECRET`), **no JWT** | Handles `checkout.session.completed` (link customer/subscription ids to the profile by `client_reference_id`), `customer.subscription.created|updated|deleted` (status + `current_period_end`; tier = `pro` iff status ∈ {active, past_due}, else `free`), `invoice.payment_failed` (status only). Idempotent: events are keyed by `id` in a small `stripe_events(id text primary key, received_at)` table; duplicates return 200 without side effects. |
 
 Secrets (set with `supabase secrets set`): `GEMINI_API_KEY`,
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`,
@@ -226,7 +226,8 @@ Pro limits beyond the daily cap: `maxTokens` clamped to 16 000; `parts`
   checkout.session.completed` to exercise the webhook end to end.
 - **Manual**: real sign-in from the loaded extension against the deployed
   project (dev build), Checkout in test mode with card `4242…`, tier flips
-  to PRO within one alarm tick; Portal cancel flips back.
+  to PRO within one alarm tick; Portal cancel flips back. No trial: the first
+  charge happens at checkout.
 
 ## 7. Deployment
 
