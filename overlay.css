@@ -475,7 +475,8 @@
   padding-top: 11px;
   border-top: 1px solid var(--cf-line);
 }
-.cf-open {
+/* Scoped to the anchor: `.cf-open` is also the panel's open-state class. */
+a.cf-open {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -484,7 +485,7 @@
   font-size: 12px;
   font-weight: 500;
 }
-.cf-open:hover { color: var(--cf-text); }
+a.cf-open:hover { color: var(--cf-text); }
 .cf-card-btns {
   margin-left: auto;
   display: flex;
@@ -1155,3 +1156,63 @@
 .cf-ad-inline .cf-ad-title { font-size: 12px; padding: 0; }
 .cf-ad-inline .cf-ad-body { display: none; }
 .cf-ad-inline .cf-ad-cta { padding: 3px 8px; }
+
+/* ---- Account bar ---------------------------------------------------------- */
+
+.cf-account {
+  flex: 0 0 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 8px;
+  background: var(--cf-surface);
+  border-top: 1px solid var(--cf-line);
+  font-size: 12px;
+  color: var(--cf-text-2);
+}
+.cf-acc-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: 4px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  min-width: 0;
+}
+.cf-acc-profile:hover { background: var(--cf-surface-2); color: var(--cf-text); }
+.cf-acc-avatar {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--cf-surface-2);
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--cf-muted); font-size: 11px; font-weight: 600; flex: 0 0 auto;
+  object-fit: cover;
+}
+.cf-acc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+.cf-acc-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+  padding: 1px 6px; border-radius: 999px;
+  background: var(--cf-surface-2); color: var(--cf-muted);
+}
+.cf-acc-badge.cf-acc-pro { background: var(--cf-accent-soft); color: var(--cf-accent); }
+.cf-acc-quota {
+  position: relative; margin-left: auto; font-size: 11px; color: var(--cf-muted);
+  padding-bottom: 3px; white-space: nowrap;
+}
+.cf-acc-of { opacity: 0.7; }
+.cf-acc-quota i {
+  position: absolute; left: 0; bottom: 0; height: 2px; border-radius: 2px;
+  background: var(--cf-accent); opacity: 0.8;
+}
+.cf-acc-quota.cf-q-warn i { background: #caa23a; }
+.cf-acc-quota.cf-q-over i { background: #ef4444; }
+.cf-acc-gear { width: 26px; height: 26px; }
+.cf-scan.cf-limit {
+  background: transparent;
+  color: var(--cf-accent);
+  border: 1px solid var(--cf-accent);
+}
+.cf-scan.cf-limit:hover { background: var(--cf-accent-soft); }
