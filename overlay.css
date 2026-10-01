@@ -1216,3 +1216,6 @@ a.cf-open:hover { color: var(--cf-text); }
   border: 1px solid var(--cf-accent);
 }
 .cf-scan.cf-limit:hover { background: var(--cf-accent-soft); }
+
+.cf-chat-ads { margin-top: 14px; }
+.cf-chat-ads .cf-ad { margin-bottom: 8px; }

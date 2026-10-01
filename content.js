@@ -806,9 +806,13 @@
           `<div class="cf-empty-icon">${icons.target(40)}</div><div class="cf-empty-text">No listings yet — hit <b>Scan this search</b> to rank the results.</div>`
         )
       );
+      CF_TIERS.ads.mountAd("prescan", listEl, { onCta: openProfile });
       return;
     }
-    for (const r of view) listEl.appendChild(renderCard(r));
+    view.forEach((r, i) => {
+      listEl.appendChild(renderCard(r));
+      if ((i + 1) % 5 === 0) CF_TIERS.ads.mountAd("results", listEl, { onCta: openProfile, listing: r });
+    });
   }
 
   function renderCard(r) {
@@ -864,6 +868,8 @@
     btn.onclick = () => deepInspect(r, btn, out);
     card.querySelector(".cf-chat-btn").onclick = () => openChat(r);
     if (r.inspect) renderInspectResult(out, r.inspect);
+    // Inline affiliate slot (house ads never render here — see tiers.js).
+    CF_TIERS.ads.mountAd("listing", card.querySelector(".cf-card-btns"), { listing: r });
     return card;
   }
 
@@ -1208,6 +1214,12 @@
       err.querySelector(".cf-chat-retry").onclick = () => requestReply();
       msgs.appendChild(err);
     }
+    // Two house slots at the bottom of the thread, inside the scroll area.
+    const adHost = el("div", "cf-chat-ads");
+    msgs.appendChild(adHost);
+    CF_TIERS.ads.mountAd("chat", adHost, { onCta: openProfile, listing: chat.listing });
+    CF_TIERS.ads.mountAd("chat", adHost, { onCta: openProfile, listing: chat.listing });
+    if (!adHost.childElementCount) adHost.remove();
     msgs.scrollTop = msgs.scrollHeight;
   }
 
@@ -1308,12 +1320,16 @@
     const q0 = await CF_TIERS.quota.state();
     setLimitReached(!q0.pro && q0.remaining <= 0);
     CF_TIERS.onChange(async () => {
+      CF_TIERS.ads.unmountAll();
+      if (viewMode === "results") render();
+      else if (viewMode === "chat" && chat) renderChatMessages();
       rebuildMaxPicker();
       await renderAccountBar();
       const q = await CF_TIERS.quota.state();
       setLimitReached(!q.pro && q.remaining <= 0);
     });
     await loadChats(); // so cards can show thread indicators synchronously
+    render(); // empty state (+ prescan ad slot) before the first scan
     togglePanel(true);
   }
 
