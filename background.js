@@ -12,6 +12,9 @@ const ANTHROPIC_VERSION = "2023-06-01";
 // Verified against ai.google.dev/api/generate-content (Sep 2026): generateContent
 // is "legacy but fully supported"; key goes in the x-goog-api-key header.
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
+// Catch Finder Cloud (Pro): the same payloads go to our proxy, which holds
+// the provider keys. Overridable for local dev via cf_apiBase in storage.
+const CF_API_BASE = "https://api.catchfinder.app";
 
 // Larger batches amortize the (repeated) system prompt across fewer requests.
 const RANK_BATCH_SIZE = 30;
@@ -91,7 +94,8 @@ function geminiUsage(data) {
 const PROVIDER_LABELS = {
   claude: "Claude",
   gemini: "Gemini",
-  nano: "Chrome built-in AI"
+  nano: "Chrome built-in AI",
+  cloud: "Catch Finder Cloud"
 };
 
 const DEFAULTS = {
@@ -105,12 +109,18 @@ const DEFAULTS = {
   // are "restricted" for new ones, so the defaults are 3.x.
   cf_geminiRankModel: "gemini-3.5-flash-lite",
   cf_geminiInspectModel: "gemini-3.8-flash",
-  cf_intent: ""
+  cf_intent: "",
+  cf_account: null,
+  cf_apiBase: ""
 };
 
 // Migration rule: existing users (with an Anthropic key) stay on Claude;
 // everyone else starts on Gemini (free key).
 function resolveProvider(stored) {
+  // Pro with a session token always talks to our proxy; the user's own keys
+  // are ignored while Pro (Settings shows the picker dimmed).
+  const acc = stored.cf_account;
+  if (acc && acc.tier === "pro" && typeof acc.token === "string" && acc.token) return "cloud";
   const p = stored.cf_provider;
   if (p === "claude" || p === "gemini" || p === "nano") return p;
   return stored.cf_apiKey ? "claude" : "gemini";
@@ -127,7 +137,9 @@ async function loadConfig() {
     inspectModel: stored.cf_inspectModel || DEFAULTS.cf_inspectModel,
     geminiKey: (stored.cf_geminiKey || "").trim(),
     geminiRankModel: stored.cf_geminiRankModel || DEFAULTS.cf_geminiRankModel,
-    geminiInspectModel: stored.cf_geminiInspectModel || DEFAULTS.cf_geminiInspectModel
+    geminiInspectModel: stored.cf_geminiInspectModel || DEFAULTS.cf_geminiInspectModel,
+    cloudToken: (stored.cf_account && stored.cf_account.token) || "",
+    apiBase: (stored.cf_apiBase || "").trim().replace(/\/+$/, "") || CF_API_BASE
   };
 }
 
@@ -215,6 +227,9 @@ async function generateJSON(cfg, { system, userText, parts, schema, maxTokens, k
   if (cfg.provider === "nano") {
     return callNano({ system, parts: list, schema, kind });
   }
+  if (cfg.provider === "cloud") {
+    return callCloudJSON({ token: cfg.cloudToken, base: cfg.apiBase, kind, system, parts: list, schema, maxTokens, signal });
+  }
   throw new Error(`Unknown provider "${cfg.provider}".`);
 }
 
@@ -257,6 +272,10 @@ async function generateText(cfg, { system, turns, images, kind, onDelta }) {
   if (cfg.provider === "nano") {
     const text = await callNanoText({ system, turns: list, images: photos.slice(0, NANO_MAX_CHAT_PHOTOS) });
     return { text, sources: [] };
+  }
+  if (cfg.provider === "cloud") {
+    const out = await callCloudText({ token: cfg.cloudToken, base: cfg.apiBase, kind, system, turns: list, images: photos, maxTokens: CHAT_MAX_TOKENS, onDelta });
+    return { text: out.text, sources: out.sources, model: out.model, fallback: false };
   }
   throw new Error(`Unknown provider "${cfg.provider}".`);
 }
@@ -863,6 +882,78 @@ async function callNanoText({ system, turns, images }) {
   return out;
 }
 
+// ---- Catch Finder Cloud (Pro proxy) ----------------------------------------
+// Contract (sub-project 2 implements the server):
+//   POST {base}/v1/generate-json  { kind, system, parts, schema, maxTokens }  → { result, model?, usage? }
+//   POST {base}/v1/generate-text  { kind, system, turns, images, maxTokens, stream }
+//     stream=false → { text, sources, model, usage? }
+//     stream=true  → SSE: data: {"text": "..."} chunks, then data: {"done": true, "sources": [], "model": ""}
+//   Authorization: Bearer <cf_account.token>. Images are sent as URLs.
+
+async function cloudRequest({ token, base, path, body, signal }) {
+  const res = await fetch(base + path, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + token },
+    body: JSON.stringify(body),
+    signal
+  });
+  if (res.ok) return res;
+  let detail = "";
+  try { detail = (await res.json())?.error?.message || ""; } catch (_) { /* ignore */ }
+  if (res.status === 401) {
+    // Expired/invalid session: drop the token so the UI falls back to Free
+    // and asks for a fresh sign-in instead of retrying forever.
+    const { cf_account } = await chrome.storage.local.get("cf_account");
+    if (cf_account) await chrome.storage.local.set({ cf_account: { ...cf_account, token: "", updatedAt: Date.now() } });
+    throw Object.assign(new Error("Your Pro session expired — sign in again."), { status: 401 });
+  }
+  if (res.status === 402) throw Object.assign(new Error("Your Pro subscription is inactive. Open your profile to manage it."), { status: 402 });
+  if (res.status === 429) throw Object.assign(new Error("Pro daily fair-use limit reached — try again tomorrow."), { status: 429 });
+  if (res.status >= 500) throw Object.assign(new Error("Catch Finder Cloud is having trouble — try again in a moment."), { status: res.status });
+  throw Object.assign(new Error(detail || `Catch Finder Cloud error (HTTP ${res.status}).`), { status: res.status });
+}
+
+async function callCloudJSON({ token, base, kind, system, parts, schema, maxTokens, signal }) {
+  const res = await cloudRequest({ token, base, path: "/v1/generate-json", body: { kind, system, parts, schema, maxTokens }, signal });
+  const data = await res.json();
+  if (!data || typeof data !== "object" || !("result" in data)) throw new Error("Catch Finder Cloud returned no result.");
+  recordUsage({ provider: "cloud", model: data.model || "cloud", kind, usage: data.usage || null });
+  return data.result;
+}
+
+async function callCloudText({ token, base, kind, system, turns, images, maxTokens, onDelta }) {
+  const stream = typeof onDelta === "function";
+  const res = await cloudRequest({ token, base, path: "/v1/generate-text", body: { kind, system, turns, images, maxTokens, stream } });
+  if (!stream) {
+    const data = await res.json();
+    recordUsage({ provider: "cloud", model: data.model || "cloud", kind, usage: data.usage || null });
+    return { text: String(data.text || ""), sources: data.sources || [], model: data.model || "" };
+  }
+  const out = { text: "", sources: [], model: "" };
+  const handle = (line) => {
+    const s = line.trim();
+    if (!s.startsWith("data:")) return;
+    let d; try { d = JSON.parse(s.slice(5).trim()); } catch (_) { return; }
+    if (typeof d.text === "string" && d.text) { out.text += d.text; try { onDelta(d.text); } catch (_) { /* UI gone */ } }
+    if (d.done) { out.sources = Array.isArray(d.sources) ? d.sources : []; out.model = d.model || ""; }
+  };
+  if (!res.body || typeof res.body.getReader !== "function") {
+    (await res.text()).split(/\r?\n/).forEach(handle);
+  } else {
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      buf += dec.decode(value || new Uint8Array(), { stream: !done });
+      const lines = buf.split(/\r?\n/); buf = lines.pop() || "";
+      lines.forEach(handle);
+      if (done) { handle(buf); break; }
+    }
+  }
+  recordUsage({ provider: "cloud", model: out.model || "cloud", kind });
+  if (!out.text) throw new Error("Catch Finder Cloud returned an empty reply.");
+  return out;
+}
+
 function nanoProblem(st) {
   switch (st.availability) {
     case "available": return "";
@@ -884,6 +975,9 @@ async function providerStatus() {
   } else if (cfg.provider === "gemini") {
     out.ready = !!cfg.geminiKey;
     out.problem = out.ready ? "" : "No Gemini API key set. Open Settings to add one.";
+  } else if (cfg.provider === "cloud") {
+    out.ready = !!cfg.cloudToken;
+    out.problem = out.ready ? "" : "Sign in to use Catch Finder Cloud.";
   } else {
     const st = await nanoStatus();
     out.problem = nanoProblem(st);
