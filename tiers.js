@@ -50,9 +50,39 @@ const CF_TIERS = (() => {
     for (const cb of changeCbs) { try { cb(account()); } catch (_) { /* UI gone */ } }
   });
 
+  // ---- Free daily quota (listings scored per local day) ---------------------
+  // cf_scanQuota = { day: "YYYY-MM-DD" (local), used }
+  const quota = {
+    dayKey(d = new Date()) {
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    },
+    async _read() {
+      const { cf_scanQuota } = await chrome.storage.local.get("cf_scanQuota");
+      const day = quota.dayKey();
+      const q = cf_scanQuota && cf_scanQuota.day === day ? cf_scanQuota : { day, used: 0 };
+      return { day, used: Math.max(0, Number(q.used) || 0) };
+    },
+    _shape(q) {
+      const pro = isPro();
+      return { day: q.day, used: q.used, limit: FREE_DAILY_LISTINGS, pro,
+        remaining: pro ? Infinity : Math.max(0, FREE_DAILY_LISTINGS - q.used) };
+    },
+    async state() { return quota._shape(await quota._read()); },
+    async use(n) {
+      const add = Math.floor(Number(n) || 0);
+      const q = await quota._read(); // re-derives the day, so a scan that
+      if (add > 0) {                 // crosses midnight counts for the new day
+        q.used += add;
+        await chrome.storage.local.set({ cf_scanQuota: q });
+      }
+      return quota._shape(q);
+    }
+  };
+
   return {
     FREE_DAILY_LISTINGS, MAX_LISTINGS, MAX_CHOICES_FREE, MAX_CHOICES_PRO, DEFAULT_MAX,
-    load, isPro, account, onChange, signOut
+    load, isPro, account, onChange, signOut, quota
   };
 })();
 // Also reachable as a global property (node vm tests load this file into a
