@@ -184,6 +184,30 @@ supported) ones we use.
   with just the latest exchange and no photos, then fails with "conversation
   is too long — clear the chat or switch provider".
 
+## Catch Finder Cloud (`cloud`, Pro) — stub
+
+Selected by `resolveProvider()` whenever `cf_account.tier === "pro"` **and**
+a `token` is present (the user's own keys are ignored while Pro). Base URL
+`CF_API_BASE` (`https://api.catchfinder.app`), overridable via `cf_apiBase`
+for local dev. Contract the backend (sub-project 2) must implement:
+
+- `POST {base}/v1/generate-json` body `{ kind, system, parts, schema,
+  maxTokens }` → `{ result, model?, usage? }` (`result` is the parsed object
+  matching `schema`).
+- `POST {base}/v1/generate-text` body `{ kind, system, turns, images,
+  maxTokens, stream }`; `stream=false` → `{ text, sources, model, usage? }`;
+  `stream=true` → SSE `data: {"text": "..."}` chunks then
+  `data: {"done": true, "sources": [...], "model": "..."}`.
+- Header `Authorization: Bearer <cf_account.token>`. Images are URLs (the
+  proxy fetches fbcdn itself).
+- Error mapping (`cloudRequest`): 401 → "Your Pro session expired — sign in
+  again." **and the token is cleared** (so the UI drops to Free instead of
+  retrying forever); 402 → subscription inactive; 429 → Pro daily fair-use
+  limit; 5xx → "having trouble"; else the server's `error.message`.
+- `providerStatus()` is ready only with a token ("Sign in to use Catch Finder
+  Cloud." otherwise). Usage is recorded under `provider: "cloud"` with the
+  server-reported `model`. Test: `node test/cloud-provider.test.js`.
+
 ## Adding a provider
 
 Add a branch in `generateJSON()`, a `call<Name>()` that accepts the neutral

@@ -7,8 +7,12 @@ no key) — and inspects photos for flaws on the listings you flag as catches.
 
 ## Current state
 
-v1.1 — multi-provider, loadable as an unpacked extension (not yet live-tested
-against real Gemini/Nano calls). Provider is picked in Settings; new installs
+v1.2.0 (dev) — multi-provider, loadable as an unpacked extension, with the
+extension-side scaffolding for **Free / Pro tiers**: Free = bring-your-own
+Gemini key + house-ad slots + a 250-listings/day cap with a counter; Pro =
+sign in (not live yet), hosted keys via the `cloud` provider, no ads, no cap.
+See [tiers-and-ads.md](tiers-and-ads.md). The backend (auth, proxy, billing)
+and the Web Store launch are separate sub-projects. Provider is picked in Settings; new installs
 default to **Gemini** (free key), existing installs with an Anthropic key stay
 on **Claude**. Two-tier scoring:
 
@@ -44,15 +48,16 @@ Bring-your-own-key + Gemini free tier covers the "free for users" goal.
 
 | File | Role |
 |------|------|
-| `manifest.json` | MV3 config (v1.1.0). Host perms for `*.facebook.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `*.fbcdn.net` (photo bytes for Gemini/Nano). `tabs` + `scripting` perms let the worker open/scrape/close item pages for the full photo set; `offscreen` hosts the on-device model. `icons` + `action.default_icon` point at `icons/icon{16,32,48,128}.png`. |
-| `content.js` | Runs on Marketplace pages: auto-scroll, scrape, the side-panel overlay UI, and the per-listing chat view. See [scraping-and-ui.md](scraping-and-ui.md) and [chat.md](chat.md). |
-| `background.js` | Service worker: reads provider config from storage, provider-agnostic `generateJSON()` (structured output, both scoring passes) and `generateText()` (multi-turn chat, streaming, grounding) → Claude / Gemini / Nano; `recordUsage()` ledger behind the usage tab. See [scoring.md](scoring.md), [chat.md](chat.md), [providers.md](providers.md) and [usage.md](usage.md). |
+| `manifest.json` | MV3 config (v1.2.0, `version_name` "1.2.0 dev" gates the developer tier toggle). Host perms for `*.facebook.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `*.fbcdn.net` (photo bytes for Gemini/Nano). `tabs` + `scripting` perms let the worker open/scrape/close item pages for the full photo set; `offscreen` hosts the on-device model. `icons` + `action.default_icon` point at `icons/icon{16,32,48,128}.png`. |
+| `tiers.js` | Shared module (`CF_TIERS`) loaded before `content.js` and by the options page: account state / `isPro()`, free daily quota, ad-slot component with pluggable sources. See [tiers-and-ads.md](tiers-and-ads.md). |
+| `content.js` | Runs on Marketplace pages: auto-scroll, scrape, the side-panel overlay UI, the per-listing chat view, account bar + profile view. See [scraping-and-ui.md](scraping-and-ui.md), [chat.md](chat.md), [tiers-and-ads.md](tiers-and-ads.md). |
+| `background.js` | Service worker: reads provider config from storage, provider-agnostic `generateJSON()` (structured output, both scoring passes) and `generateText()` (multi-turn chat, streaming, grounding) → Claude / Gemini / Nano / Cloud (Pro proxy stub); `recordUsage()` ledger behind the usage tab. See [scoring.md](scoring.md), [chat.md](chat.md), [providers.md](providers.md) and [usage.md](usage.md). |
 | `nano-core.js` | Chrome Prompt API (Gemini Nano) wrapper + tolerant JSON parser; shared by the worker and the offscreen document. |
 | `offscreen.html/js` | Offscreen document that hosts the `LanguageModel` session (the Prompt API isn't available in workers) and relays requests. |
 | `overlay.css` | Styles for the injected panel (all classes namespaced `cf-`). |
 | `options.html/js` | Provider picker (Gemini / Claude / Chrome built-in), per-provider keys + model dropdowns, Nano download button, default search intent (`chrome.storage.local`). See [options.md](options.md). |
 | `popup.html/js` | Toolbar popup: trigger a scan / open settings. |
-| `test/` | Node regression scripts (no framework): `node test/<name>.test.js`. Gemini chat grounding-429 fallback; 503 backoff + model ladder; usage ledger. |
+| `test/` | Node regression scripts (no framework): `./test/run-all.sh` or `node test/<name>.test.js`. Gemini grounding-429 / 503 ladder / in-stream errors, usage ledger, tiers (account, quota, ads), cloud provider. |
 | `icons/` | Extension logo (violet circle + star + hook) at 16/32/48/128 px, generated from the source PNG in the project root (`Code_Generated_Image.png`, padded to a transparent square). |
 
 ### Data flow
@@ -107,6 +112,8 @@ The scan-time filters (Skip free/₪1, Only new) also cut what gets scored.
   tokens / 429s per model (Pacific day, matching Google's quota reset) with
   user-entered daily caps and a 7-day history. Gemini has no quota API, so
   the worker counts every call itself (`cf_usage`). See [usage.md](usage.md).
+- **Tier state:** `cf_account` (tier, identity, proxy token), `cf_devTier`
+  (developer override), `cf_scanQuota` (free cap, local day), `cf_usageCaps`.
 - **Chat threads:** stored separately in `cf_chats` keyed by listing id (last
   50 threads), with the scraped listing context cached on the thread so later
   turns don't re-open the item page. Cards show a message-count pill when a
