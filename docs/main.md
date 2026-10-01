@@ -1,0 +1,166 @@
+# Catch Finder — Project Index
+
+A Chrome extension (Manifest V3) that scans a Facebook Marketplace search, ranks
+every listing by deal quality with an AI model of your choice — **Gemini** (free
+API key), **Claude** (API key), or **Chrome's built-in Gemini Nano** (on-device,
+no key) — and inspects photos for flaws on the listings you flag as catches.
+
+## Current state
+
+v1.1 — multi-provider, loadable as an unpacked extension (not yet live-tested
+against real Gemini/Nano calls). Provider is picked in Settings; new installs
+default to **Gemini** (free key), existing installs with an Anthropic key stay
+on **Claude**. Two-tier scoring:
+
+- **Pass 1 — rank everything (cheap):** auto-scrolls the search, scrapes all
+  listings, sends them to the selected provider in text-only batches (30, or 10
+  for Nano), and ranks them 0–100 with a one-line reason and a 🔥 catch flag.
+  Defaults: **Gemini 3.5 Flash-Lite** / **Claude Haiku 4.5**. Two scan-time
+  filters run before scoring (so they save cost/quota): **Skip free / ₪1**
+  placeholder listings, and **Only new** (skip listings already scanned for
+  this search — per-search memory in `chrome.storage.local`). A **Max**
+  picker (25 / 50 / 100 / 150 / All, default 50) caps how many eligible
+  listings get scored, and stops auto-scrolling once that many are found. A
+  **Stop** button aborts a running scan in either phase, keeping whatever was
+  scored so far.
+- **Pass 2 — deep inspect (sharp):** a per-listing button opens that listing's
+  item page in a background tab, scrapes the **full photo gallery**, closes the
+  tab, and sends the photos to a vision model to hunt for flaws and confirm the
+  catch. Defaults: **Gemini 3.8 Flash** / **Claude Sonnet 4.6**. Nano only if the
+  device's built-in model supports image input.
+- **Chat on this listing:** a per-card **Chat** button opens a threaded
+  follow-up conversation about that listing ("is this a fair price?", "what
+  should I ask the seller?") using the provider's inspect model. The first
+  turn scrapes the item page once for context; Gemini replies stream in and
+  carry Google Search grounding citations. Threads persist per listing. See
+  [chat.md](chat.md).
+
+Decision log: a "log in with your Claude subscription" backend (via a local
+Claude Code bridge) was considered and rejected for distribution — Anthropic
+doesn't permit third-party products to use claude.ai subscription limits.
+Bring-your-own-key + Gemini free tier covers the "free for users" goal.
+
+## Architecture
+
+| File | Role |
+|------|------|
+| `manifest.json` | MV3 config (v1.1.0). Host perms for `*.facebook.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `*.fbcdn.net` (photo bytes for Gemini/Nano). `tabs` + `scripting` perms let the worker open/scrape/close item pages for the full photo set; `offscreen` hosts the on-device model. `icons` + `action.default_icon` point at `icons/icon{16,32,48,128}.png`. |
+| `content.js` | Runs on Marketplace pages: auto-scroll, scrape, the side-panel overlay UI, and the per-listing chat view. See [scraping-and-ui.md](scraping-and-ui.md) and [chat.md](chat.md). |
+| `background.js` | Service worker: reads provider config from storage, provider-agnostic `generateJSON()` (structured output, both scoring passes) and `generateText()` (multi-turn chat, streaming, grounding) → Claude / Gemini / Nano; `recordUsage()` ledger behind the usage tab. See [scoring.md](scoring.md), [chat.md](chat.md), [providers.md](providers.md) and [usage.md](usage.md). |
+| `nano-core.js` | Chrome Prompt API (Gemini Nano) wrapper + tolerant JSON parser; shared by the worker and the offscreen document. |
+| `offscreen.html/js` | Offscreen document that hosts the `LanguageModel` session (the Prompt API isn't available in workers) and relays requests. |
+| `overlay.css` | Styles for the injected panel (all classes namespaced `cf-`). |
+| `options.html/js` | Provider picker (Gemini / Claude / Chrome built-in), per-provider keys + model dropdowns, Nano download button, default search intent (`chrome.storage.local`). See [options.md](options.md). |
+| `popup.html/js` | Toolbar popup: trigger a scan / open settings. |
+| `test/` | Node regression scripts (no framework): `node test/<name>.test.js`. Gemini chat grounding-429 fallback; 503 backoff + model ladder; usage ledger. |
+| `icons/` | Extension logo (violet circle + star + hook) at 16/32/48/128 px, generated from the source PNG in the project root (`Code_Generated_Image.png`, padded to a transparent square). |
+
+### Data flow
+
+```
+content.js  --autoScroll--> scrapeListings()
+     |  chrome.runtime.connect("catchfinder")
+     v
+background.js  --rank batches--> generateJSON() --> Claude (api.anthropic.com)
+     ^                                          |-> Gemini (generativelanguage.googleapis.com)
+     |  deep-inspect (photos) on demand         '-> Nano  (offscreen.html, on-device)
+     |  chat (history + context) --> generateText() --> same three providers
+     |      (progress: details / thinking / delta chunks; reply + sources)
+content.js renders ranked side panel / chat thread
+```
+
+The API calls live in the **background worker**, not the content script, because
+Facebook's page CSP blocks direct fetches to the API hosts from the page. The
+worker reads the provider/keys/models from `chrome.storage.local` itself;
+content.js only sends commands. Images go to Claude by **URL source**
+(Anthropic fetches fbcdn server-side); for Gemini and Nano the worker fetches
+the fbcdn bytes itself (base64 inline data / `Blob`). Details in
+[providers.md](providers.md).
+
+## Setup
+
+1. `chrome://extensions` → enable Developer mode → **Load unpacked** → select this folder.
+2. Click the extension → **Settings** → pick a provider (Gemini free key, Claude API key, or Chrome built-in), paste the key / download the on-device model, pick models, save.
+3. Go to a Facebook Marketplace **search results** page → open the 🎯 panel → **Scan this search**.
+4. Click **Deep inspect photos** on any catch for a vision flaw-check.
+5. Click **Chat** on any card to ask follow-up questions about that listing.
+
+## Token optimization
+
+Pass 1 (ranking) is tuned to minimize API tokens: compact `index|price|title`
+input lines instead of JSON (no repeated keys / 16-digit ids / location),
+short single-letter output keys, reasons capped to ~10 words, and larger
+batches (30) to amortize the system prompt. Pass 2 (vision) caps photos at 6.
+The scan-time filters (Skip free/₪1, Only new) also cut what gets scored.
+
+## Search history & retail price
+
+- **Retail price:** the ranking model returns an estimated "if bought new" price
+  per listing (`n` field); each card shows `new ~<price>` and a savings `−X%`
+  chip when it's below retail.
+- **Search history:** every completed scan is saved to `chrome.storage.local`
+  (`cf_history`, last 25, `unlimitedStorage` permission). The clock icon in the
+  header opens a history view; click a past scan to reload its ranked results,
+  or delete entries / clear all. Deep-inspect results are mirrored into the
+  matching saved scan so they survive a reload.
+- **API usage tab:** gauge icon in the header shows today's requests /
+  tokens / 429s per model (Pacific day, matching Google's quota reset) with
+  user-entered daily caps and a 7-day history. Gemini has no quota API, so
+  the worker counts every call itself (`cf_usage`). See [usage.md](usage.md).
+- **Chat threads:** stored separately in `cf_chats` keyed by listing id (last
+  50 threads), with the scraped listing context cached on the thread so later
+  turns don't re-open the item page. Cards show a message-count pill when a
+  thread exists. See [chat.md](chat.md).
+
+## Design
+
+Refined dark UI: single restrained accent (violet), inline SVG icons (no emoji),
+green→slate score badges (green = best deal), a subtle "CATCH" tag, real
+thumbnails, switch toggles. See [scraping-and-ui.md](scraping-and-ui.md).
+The Settings page and toolbar popup share the same token palette
+(`--cf-bg #0c0d10`, `--cf-surface #16181d`, `--cf-accent #7c74ff`) and show
+the logo (`icons/icon48.png`) in their headers, so all three surfaces match.
+
+## Key decisions
+
+- **Two-tier models** keep cost sane: full-coverage text ranking is cheap;
+  vision runs only on hand-picked candidates.
+- **Multi-provider (v1.1.0)** behind one `generateJSON()` seam; Gemini is the
+  default for new installs (free tier), existing Claude users are migrated to
+  `cf_provider = "claude"` automatically. Gemini uses the stable
+  `generateContent` REST API (Google's newer `interactions` API is optional);
+  Nano runs in an offscreen document because the Prompt API is not exposed to
+  workers. See [providers.md](providers.md).
+- **URL image source** avoids canvas-taint / CORS issues with fbcdn images.
+- **Heuristic scraping** (anchor-based, not class-name-based) is resilient to
+  Facebook's obfuscated/rotating class names but still best-effort.
+
+## Live validation
+
+Scraping was verified against live Facebook Marketplace (Tel Aviv; mixed
+Hebrew/English titles, ₪ prices) via browser automation. Three fixes came out of
+it and are in the code: multi-currency price detection, incremental accumulation
+to survive the grid's DOM virtualization, and dropping strikethrough discount
+prices. Result on live searches: 100% of listings parsed with complete
+price/title/location/image fields. See [scraping-and-ui.md](scraping-and-ui.md).
+The Anthropic API round-trip (rank + vision) is wired and validated for shape but
+was not exercised end-to-end (needs a real API key in the loaded extension).
+Likewise the Gemini and Nano paths (v1.1.0) were verified against current Google
+/ Chrome documentation and unit-smoke-tested (JSON repair, schema conversion,
+base64 chunking, retry parsing, provider migration) but not run against the live
+APIs. The same applies to the chat path (`generateText()`: Gemini streaming +
+Google Search grounding, Claude multi-turn, Nano session replay).
+
+## Known limitations / next steps
+
+- Deep inspect opens each item page in a **background tab** (inactive, then
+  closed). It flashes briefly in the tab strip and adds ~3–4s per inspect for
+  page render. Photo extraction relies on `alt="Product photo of …"` (English
+  FB UI) with a size-based fallback for other locales — see
+  [scoring.md](scoring.md).
+- Facebook's DOM changes periodically; if titles/prices ever come out blank,
+  `scrapeListings()` / `isPriceLine()` in `content.js` are where to adjust; if
+  the photo set comes back empty, `pagePhotoExtractor()` in `background.js`.
+- Ranking scores are anchored to typical market value (via the model's
+  knowledge), not a computed price statistic across the search. A client-side
+  median-per-category prior could sharpen Pass 1 later.

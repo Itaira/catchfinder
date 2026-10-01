@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root {
+      --cf-bg: #0c0d10;
+      --cf-surface: #16181d;
+      --cf-surface-2: #1d2027;
+      --cf-line-strong: rgba(255, 255, 255, 0.11);
+      --cf-text: #f4f5f7;
+      --cf-text-2: #a0a6b0;
+      --cf-accent: #7c74ff;
+      --cf-accent-hover: #8f88ff;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--cf-bg);
+      color: var(--cf-text);
+      width: 248px;
+      margin: 0;
+      padding: 16px;
+      font-size: 13px;
+    }
+    .head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .head img { width: 28px; height: 28px; }
+    h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+    p { color: var(--cf-text-2); margin: 0 0 14px; font-size: 12px; line-height: 1.45; }
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 9px;
+      padding: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 8px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    button:active { transform: scale(0.99); }
+    #scan { background: var(--cf-accent); color: #fff; }
+    #scan:hover { background: var(--cf-accent-hover); }
+    #settings { background: var(--cf-surface); color: var(--cf-text); border: 1px solid var(--cf-line-strong); }
+    #settings:hover { background: var(--cf-surface-2); }
+    #note { color: #f0b429; font-size: 11px; margin-top: 6px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="head"><img src="icons/icon48.png" alt="" /><h1>Catch Finder</h1></div>
+  <p>Open a Facebook Marketplace search, then scan it.</p>
+  <button id="scan">Scan current search</button>
+  <button id="settings">Settings</button>
+  <div id="note">Open a Marketplace search page first.</div>
+  <script src="popup.js"></script>
+</body>
+</html>
