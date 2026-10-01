@@ -80,9 +80,75 @@ const CF_TIERS = (() => {
     }
   };
 
+  // ---- Ad slots ---------------------------------------------------------------
+  // One component, pluggable sources. Free tier only. House creatives today;
+  // `affiliate` is a stub with a fixed contract so it can be filled in later;
+  // a `network` source would be another function placed first in SOURCES.
+  const PLACEMENTS = ["settings", "prescan", "results", "chat", "listing"];
+
+  const HOUSE = [
+    { title: "Upgrade to Pro", body: "No ads, no daily cap, sharper models.", cta: "See Pro" },
+    { title: "Tired of pasting API keys?", body: "Pro signs in with Google — nothing to set up.", cta: "See Pro" },
+    { title: "Sharper photo checks", body: "Pro inspects listings with the strongest model.", cta: "See Pro" }
+  ];
+  let houseIdx = 0;
+  function house(placement) {
+    if (placement === "listing") return null; // house ads never go inline on cards
+    const c = HOUSE[houseIdx % HOUSE.length];
+    houseIdx++;
+    return { ...c, label: "Catch Finder", action: "pro" };
+  }
+
+  // Contract: receives ctx.listing { title, price, retail } and returns
+  // { title, body, cta, href, label: "Sponsored" } or null. Not implemented yet.
+  // eslint-disable-next-line no-unused-vars
+  function affiliate(placement, ctx) { return null; }
+
+  const SOURCES = [affiliate, house];
+
+  function pickCreative(placement, ctx) {
+    if (isPro() || !PLACEMENTS.includes(placement)) return null;
+    for (const src of SOURCES) {
+      const c = src(placement, ctx || {});
+      if (c) return c;
+    }
+    return null;
+  }
+
+  const mounted = new Set();
+  const escHtml = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (ch) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+  function mountAd(placement, host, ctx) {
+    const c = pickCreative(placement, ctx);
+    if (!c || !host) return null;
+    const node = document.createElement("div");
+    node.className = "cf-ad" + (placement === "listing" ? " cf-ad-inline" : "");
+    node.dataset.placement = placement;
+    const cta = c.href
+      ? `<a class="cf-ad-cta" href="${escHtml(c.href)}" target="_blank" rel="noopener sponsored">${escHtml(c.cta)}</a>`
+      : `<button class="cf-ad-cta" type="button">${escHtml(c.cta)}</button>`;
+    node.innerHTML = `
+      <span class="cf-ad-label">${escHtml(c.label)}</span>
+      <div class="cf-ad-title">${escHtml(c.title)}</div>
+      <div class="cf-ad-body">${escHtml(c.body)}</div>
+      ${cta}`;
+    const btn = node.querySelector("button.cf-ad-cta");
+    if (btn) btn.onclick = () => { if (ctx && typeof ctx.onCta === "function") ctx.onCta(c); };
+    host.appendChild(node);
+    mounted.add(node);
+    return node;
+  }
+  function unmountAll() {
+    for (const n of mounted) { try { n.remove(); } catch (_) { /* detached */ } }
+    mounted.clear();
+  }
+
+  const ads = { PLACEMENTS, pickCreative, mountAd, unmountAll, affiliate, house };
+
   return {
     FREE_DAILY_LISTINGS, MAX_LISTINGS, MAX_CHOICES_FREE, MAX_CHOICES_PRO, DEFAULT_MAX,
-    load, isPro, account, onChange, signOut, quota
+    load, isPro, account, onChange, signOut, quota, ads
   };
 })();
 // Also reachable as a global property (node vm tests load this file into a
