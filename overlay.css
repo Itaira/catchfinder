@@ -1253,3 +1253,5 @@ a.cf-open:hover { color: var(--cf-text); }
 .cf-profile-note { color: var(--cf-muted); font-size: 11px; margin-top: 8px; text-align: center; }
 .cf-profile-kv { display: flex; justify-content: space-between; color: var(--cf-text-2); font-size: 12px; padding: 4px 0; }
 .cf-profile-kv b { color: var(--cf-text); font-weight: 600; }
+
+.cf-profile-expired { color: #fca5a5; text-align: left; margin: 0 0 4px; }

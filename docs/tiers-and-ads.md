@@ -15,7 +15,10 @@ Code: `tiers.js` (shared module → global `CF_TIERS`), wiring in
 - `chrome.storage.local.cf_account = { tier: "free"|"pro", email, name,
   avatar, token, expiresAt, updatedAt }`. Missing/invalid → `{ tier: "free" }`.
 - `CF_TIERS.load()` primes a cache; `isPro()` is the **only** tier check in
-  the UI; `account()` returns the cached object; `onChange(cb)` fires after
+  the UI — a Pro account counts only while it holds a proxy `token` (the
+  same rule the worker's `resolveProvider()` uses, so UI and provider never
+  disagree); `account().sessionExpired` flags a Pro account whose token was
+  cleared by a 401, and the profile view then asks for a fresh sign-in; `account()` returns the cached object; `onChange(cb)` fires after
   any `cf_account` / `cf_devTier` storage change; `signOut()` removes
   `cf_account`.
 - Developer flag: `cf_devTier = "pro"` forces Pro. The options page shows a
@@ -35,8 +38,11 @@ Code: `tiers.js` (shared module → global `CF_TIERS`), wiring in
   time, so a scan that crosses midnight counts for the new day.
 - `onScan()` (`content.js`): Free with `remaining <= 0` → status "Daily limit
   reached…" and the scan button becomes **"Daily limit reached — Upgrade to
-  Pro"** (`setLimitReached(true)`, `.cf-scan.cf-limit`, click opens the
-  profile). Otherwise `limit = min(Max picker, remaining)`; when capped, every
+  Pro"** (`setLimitReached(true)`, `.cf-scan.cf-limit`). The CTA re-checks
+  the quota on click, so after local midnight it scans instead of opening
+  the profile; `refreshQuotaUI()` (bar + button) also runs on quota writes,
+  tier changes, panel open and tab focus, and never touches the button
+  mid-scan. Otherwise `limit = min(Max picker, remaining)`; when capped, every
   progress tick carries `· N left today`. `quota.use(res.scored)` runs after
   scoring, so partial/aborted scans count only what was scored and a thrown
   error counts nothing.
@@ -85,8 +91,9 @@ on `cf_scanQuota` changes and on tier change.
 
 ## Profile view (`viewMode: "profile"`)
 
-`openProfile()` snapshots the current view/scroll/status; `closeProfile()`
-returns to it (results restore scroll; history/usage re-open). Signed out:
+`openProfile()` snapshots the current view/scroll/status (and the chat's
+listing); `closeProfile()` returns to it (results restore scroll;
+history/usage re-open; chat re-opens the same thread). Signed out:
 Pro pitch + **Sign in with Google** (sets a "coming soon" status until the
 backend ships). Signed in: identity card with badge, **Upgrade to Pro —
 coming soon** (disabled) for Free or **Manage subscription** (disabled) for

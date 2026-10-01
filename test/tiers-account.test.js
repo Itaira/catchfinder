@@ -29,6 +29,10 @@ if (require.main === module) (async () => {
   await c.CF_TIERS.load();
   checks["pro from storage"] = c.CF_TIERS.isPro() === true && c.CF_TIERS.account().email === "a@b.c";
 
+  c = makeCtx({ cf_account: { tier: "pro", email: "a@b.c", token: "", updatedAt: 1 } });
+  await c.CF_TIERS.load();
+  checks["pro without token → not pro, flagged sessionExpired"] = c.CF_TIERS.isPro() === false && c.CF_TIERS.account().tier === "free" && c.CF_TIERS.account().sessionExpired === true;
+
   c = makeCtx({ cf_account: { tier: "bogus" } });
   await c.CF_TIERS.load();
   checks["invalid tier → free"] = c.CF_TIERS.account().tier === "free";

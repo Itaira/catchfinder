@@ -323,6 +323,7 @@
   }
 
   function togglePanel(show) {
+    if (show && accountEl) refreshQuotaUI();
     panel.classList.toggle("cf-open", show);
     panel.__tab.classList.toggle("cf-tab-hidden", show);
   }
@@ -361,10 +362,13 @@
     accountEl.querySelector(".cf-acc-gear").onclick = () => chrome.runtime.openOptionsPage();
   }
   // ---- Profile view ---------------------------------------------------------
-  let profileReturn = null; // { mode, scrollTop, status }
+  let profileReturn = null; // { mode, scrollTop, status, listing? }
   function openProfile() {
     if (viewMode === "profile") return;
-    profileReturn = { mode: viewMode, scrollTop: listEl.scrollTop, status: statusEl.textContent };
+    profileReturn = {
+      mode: viewMode, scrollTop: listEl.scrollTop, status: statusEl.textContent,
+      listing: viewMode === "chat" && chat ? chat.listing : null // setMode() nulls `chat`
+    };
     showProfile();
   }
   function closeProfile() {
@@ -372,6 +376,7 @@
     profileReturn = null;
     if (back.mode === "history") showHistory();
     else if (back.mode === "usage") showUsage();
+    else if (back.mode === "chat" && back.listing) openChat(back.listing);
     else { render(); listEl.scrollTop = back.scrollTop; if (back.status) setStatus(back.status); }
   }
   async function showProfile() {
@@ -398,7 +403,10 @@
           </div>
           ${q.pro
             ? `<button class="cf-profile-btn" disabled title="Available once billing is live">Manage subscription</button>`
-            : `<button class="cf-profile-btn cf-profile-primary" disabled title="Available once billing is live">Upgrade to Pro — coming soon</button>`}
+            : acc.sessionExpired
+              ? `<div class="cf-profile-note cf-profile-expired">Your Pro session expired — sign in again to continue.</div>
+                 <button class="cf-profile-btn cf-profile-primary cf-profile-signin">Sign in with Google</button>`
+              : `<button class="cf-profile-btn cf-profile-primary" disabled title="Available once billing is live">Upgrade to Pro — coming soon</button>`}
           <button class="cf-profile-btn cf-profile-signout">Sign out</button>
         </div>`
       : `
@@ -523,8 +531,7 @@
       ranked = res.listings;
       // Count what was actually scored (partial/aborted scans count only that;
       // a thrown error above never reaches this line, so it counts nothing).
-      const after = await CF_TIERS.quota.use(res.scored);
-      if (!after.pro && after.remaining <= 0) setLimitReached(true);
+      await CF_TIERS.quota.use(res.scored); // afterScan() → refreshQuotaUI() redraws
 
       const catches = ranked.filter((r) => r.is_catch).length;
       if (res.partial) {
@@ -550,7 +557,7 @@
       setStatus("Error: " + e.message);
     } finally {
       scan = null;
-      setScanning(false);
+      afterScan();
     }
   }
 
@@ -573,13 +580,33 @@
     // A finished scan restores the normal button unless the free cap is spent.
     if (!on) setLimitReached(scanBtn.classList.contains("cf-limit"));
   }
+  // Scan end: `scan` is nulled in onScan's finally before this runs.
+  function afterScan() { setScanning(false); refreshQuotaUI(); }
 
   // Replaces the scan button with an upgrade CTA once the free cap is spent.
+  // The CTA re-checks the quota on click: if the local day rolled over while
+  // the tab stayed open, it scans instead of opening the profile.
   function setLimitReached(on) {
     scanBtn.classList.toggle("cf-limit", on);
     scanBtn.disabled = false;
     scanBtn.textContent = on ? "Daily limit reached — Upgrade to Pro" : "Scan this search";
-    scanBtn.onclick = on ? openProfile : () => (scan ? abortScan() : onScan());
+    scanBtn.onclick = on
+      ? async () => {
+          const q = await CF_TIERS.quota.state();
+          if (q.pro || q.remaining > 0) { setLimitReached(false); renderAccountBar(); return onScan(); }
+          openProfile();
+        }
+      : () => (scan ? abortScan() : onScan());
+  }
+
+  // Re-reads the quota and redraws the bar + scan button. Called on quota
+  // writes, tier changes, panel open and tab focus (day rollover has no
+  // storage event of its own). Never touches the button mid-scan.
+  async function refreshQuotaUI() {
+    await renderAccountBar();
+    if (scan) return;
+    const q = await CF_TIERS.quota.state();
+    setLimitReached(!q.pro && q.remaining <= 0);
   }
 
   // Options depend on tier; a stored value outside the allowed set snaps to
@@ -1380,19 +1407,20 @@
     skipPlaceholderEl.checked = cfg.cf_skipPlaceholder !== false; // default on
     onlyNewEl.checked = !!cfg.cf_onlyNew; // default off
     rebuildMaxPicker(cfg.cf_maxListings);
-    await renderAccountBar();
-    const q0 = await CF_TIERS.quota.state();
-    setLimitReached(!q0.pro && q0.remaining <= 0);
+    await refreshQuotaUI();
     CF_TIERS.onChange(async () => {
-      CF_TIERS.ads.unmountAll();
-      if (viewMode === "results") render();
-      else if (viewMode === "chat" && chat) renderChatMessages();
-      else if (viewMode === "profile") showProfile();
       rebuildMaxPicker();
-      await renderAccountBar();
-      const q = await CF_TIERS.quota.state();
-      setLimitReached(!q.pro && q.remaining <= 0);
+      // Mid-scan: leave the list and the Stop button alone; afterScan()
+      // re-renders with the new tier once the scan settles.
+      if (!scan) {
+        CF_TIERS.ads.unmountAll();
+        if (viewMode === "results") render();
+        else if (viewMode === "chat" && chat) renderChatMessages();
+        else if (viewMode === "profile") showProfile();
+      }
+      await refreshQuotaUI();
     });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshQuotaUI(); });
     await loadChats(); // so cards can show thread indicators synchronously
     render(); // empty state (+ prescan ad slot) before the first scan
     togglePanel(true);
@@ -1402,7 +1430,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.cf_chats) chatsCache = changes.cf_chats.newValue || {};
-    if (changes.cf_scanQuota) renderAccountBar();
+    if (changes.cf_scanQuota) refreshQuotaUI();
     if ((changes.cf_usage || changes.cf_usageCaps || changes.cf_errors) && viewMode === "usage") showUsage();
   });
 

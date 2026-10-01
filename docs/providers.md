@@ -201,8 +201,9 @@ for local dev. Contract the backend (sub-project 2) must implement:
 - Header `Authorization: Bearer <cf_account.token>`. Images are URLs (the
   proxy fetches fbcdn itself).
 - Error mapping (`cloudRequest`): 401 → "Your Pro session expired — sign in
-  again." **and the token is cleared** (so the UI drops to Free instead of
-  retrying forever); 402 → subscription inactive; 429 → Pro daily fair-use
+  again." **and the token is cleared**; `CF_TIERS.isPro()` requires a token
+  too, so the UI really does drop to Free (ads, cap, un-dimmed Settings) and
+  the profile shows "session expired — sign in again" instead of looping; 402 → subscription inactive; 429 → Pro daily fair-use
   limit; 5xx → "having trouble"; else the server's `error.message`.
 - `providerStatus()` is ready only with a token ("Sign in to use Catch Finder
   Cloud." otherwise). Usage is recorded under `provider: "cloud"` with the

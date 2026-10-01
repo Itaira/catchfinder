@@ -36,9 +36,15 @@ const CF_TIERS = (() => {
     devTier = cf_devTier === "pro" ? "pro" : "";
     return account();
   }
-  // The single tier check. The dev flag only ever upgrades (never hides Pro).
-  function isPro() { return devTier === "pro" || cached.tier === "pro"; }
-  function account() { return { ...cached, tier: isPro() ? "pro" : "free" }; }
+  // The single tier check. A Pro account counts only while it holds a proxy
+  // token (the worker's resolveProvider() applies the same rule, so the UI
+  // and the provider never disagree); the dev flag only ever upgrades.
+  function isPro() { return devTier === "pro" || (cached.tier === "pro" && !!cached.token); }
+  // `sessionExpired`: a Pro account whose token was cleared (401) — the
+  // profile view asks for a fresh sign-in instead of offering an upgrade.
+  function account() {
+    return { ...cached, tier: isPro() ? "pro" : "free", sessionExpired: cached.tier === "pro" && !cached.token && devTier !== "pro" };
+  }
   function onChange(cb) { changeCbs.push(cb); }
   async function signOut() { await chrome.storage.local.remove("cf_account"); }
 
