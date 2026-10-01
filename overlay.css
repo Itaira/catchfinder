@@ -1219,3 +1219,37 @@ a.cf-open:hover { color: var(--cf-text); }
 
 .cf-chat-ads { margin-top: 14px; }
 .cf-chat-ads .cf-ad { margin-bottom: 8px; }
+
+/* ---- Profile view -------------------------------------------------------- */
+
+.cf-profile-card {
+  background: var(--cf-surface);
+  border: 1px solid var(--cf-line);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.cf-profile-id { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.cf-profile-avatar {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--cf-surface-2);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 600; color: var(--cf-text-2);
+  object-fit: cover; flex: 0 0 auto;
+}
+.cf-profile-id > div { flex: 1; min-width: 0; }
+.cf-profile-name { font-weight: 600; color: var(--cf-text); }
+.cf-profile-email { color: var(--cf-muted); font-size: 11px; }
+.cf-profile-pitch-title { font-weight: 600; font-size: 14px; color: var(--cf-text); margin-bottom: 6px; }
+.cf-profile-pitch { margin: 0 0 12px; padding-left: 18px; color: var(--cf-text-2); font-size: 12px; }
+.cf-profile-pitch li { margin: 3px 0; }
+.cf-profile-btn {
+  display: block; width: 100%; margin-top: 8px;
+  background: var(--cf-surface-2); color: var(--cf-text);
+  border: 1px solid var(--cf-line-strong); border-radius: 9px;
+  padding: 9px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.cf-profile-btn:disabled { opacity: 0.5; cursor: default; }
+.cf-profile-primary { background: var(--cf-accent); color: #fff; border-color: transparent; }
+.cf-profile-primary:not(:disabled):hover { background: var(--cf-accent-hover); }
+.cf-profile-note { color: var(--cf-muted); font-size: 11px; margin-top: 8px; text-align: center; }
+.cf-profile-kv { display: flex; justify-content: space-between; color: var(--cf-text-2); font-size: 12px; padding: 4px 0; }
+.cf-profile-kv b { color: var(--cf-text); font-weight: 600; }

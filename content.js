@@ -360,7 +360,71 @@
     accountEl.querySelector(".cf-acc-profile").onclick = openProfile;
     accountEl.querySelector(".cf-acc-gear").onclick = () => chrome.runtime.openOptionsPage();
   }
-  function openProfile() { setStatus("Account view arrives in the next step."); }
+  // ---- Profile view ---------------------------------------------------------
+  let profileReturn = null; // { mode, scrollTop, status }
+  function openProfile() {
+    if (viewMode === "profile") return;
+    profileReturn = { mode: viewMode, scrollTop: listEl.scrollTop, status: statusEl.textContent };
+    showProfile();
+  }
+  function closeProfile() {
+    const back = profileReturn || { mode: "results", scrollTop: 0, status: "" };
+    profileReturn = null;
+    if (back.mode === "history") showHistory();
+    else if (back.mode === "usage") showUsage();
+    else { render(); listEl.scrollTop = back.scrollTop; if (back.status) setStatus(back.status); }
+  }
+  async function showProfile() {
+    setMode("profile");
+    setStatus("Account");
+    listEl.innerHTML = "";
+    const acc = CF_TIERS.account();
+    const q = await CF_TIERS.quota.state();
+    if (viewMode !== "profile") return;
+    const root = el("div", "cf-profile");
+    const signedIn = !!acc.email;
+    const resetAt = new Date(); resetAt.setHours(24, 0, 0, 0);
+    root.innerHTML = `
+      <div class="cf-chat-head">
+        <button class="cf-icon cf-profile-back" title="Back">${icons.back()}</button>
+        <div class="cf-chat-info"><div class="cf-chat-title">Account</div></div>
+      </div>
+      ${signedIn ? `
+        <div class="cf-profile-card">
+          <div class="cf-profile-id">
+            ${acc.avatar ? `<img class="cf-profile-avatar" src="${esc(acc.avatar)}" alt="" />` : `<span class="cf-profile-avatar cf-acc-initial">${esc((acc.name || acc.email).charAt(0).toUpperCase())}</span>`}
+            <div><div class="cf-profile-name">${esc(acc.name || acc.email)}</div><div class="cf-profile-email">${esc(acc.email)}</div></div>
+            <span class="cf-acc-badge ${q.pro ? "cf-acc-pro" : ""}">${q.pro ? "PRO" : "FREE"}</span>
+          </div>
+          ${q.pro
+            ? `<button class="cf-profile-btn" disabled title="Available once billing is live">Manage subscription</button>`
+            : `<button class="cf-profile-btn cf-profile-primary" disabled title="Available once billing is live">Upgrade to Pro — coming soon</button>`}
+          <button class="cf-profile-btn cf-profile-signout">Sign out</button>
+        </div>`
+      : `
+        <div class="cf-profile-card">
+          <div class="cf-profile-pitch-title">Catch Finder Pro</div>
+          <ul class="cf-profile-pitch">
+            <li>No API key to set up — sign in with Google</li>
+            <li>No ads</li>
+            <li>No daily cap</li>
+            <li>Sharper models for ranking, photos and chat</li>
+          </ul>
+          <button class="cf-profile-btn cf-profile-primary cf-profile-signin">Sign in with Google</button>
+          <div class="cf-profile-note">Pro is coming soon — you'll be able to sign in here.</div>
+        </div>`}
+      ${q.pro ? "" : `
+        <div class="cf-profile-card">
+          <div class="cf-profile-kv"><span>Scored today</span><b>${q.used} / ${q.limit}</b></div>
+          <div class="cf-profile-kv"><span>Resets</span><b>${esc(resetAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))} (midnight)</b></div>
+        </div>`}`;
+    listEl.appendChild(root);
+    root.querySelector(".cf-profile-back").onclick = closeProfile;
+    const si = root.querySelector(".cf-profile-signin");
+    if (si) si.onclick = () => setStatus("Pro is coming soon — sign-in isn't live yet.");
+    const so = root.querySelector(".cf-profile-signout");
+    if (so) so.onclick = async () => { await CF_TIERS.signOut(); showProfile(); };
+  }
 
   // Ask the background worker which provider is configured and whether it's
   // usable. The worker reads keys/models from storage itself, so the page
@@ -1323,6 +1387,7 @@
       CF_TIERS.ads.unmountAll();
       if (viewMode === "results") render();
       else if (viewMode === "chat" && chat) renderChatMessages();
+      else if (viewMode === "profile") showProfile();
       rebuildMaxPicker();
       await renderAccountBar();
       const q = await CF_TIERS.quota.state();
