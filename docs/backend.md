@@ -28,7 +28,7 @@ Paddle ──► functions/v1/paddle-webhook ──► profiles.tier / subscript
 | `supabase/functions/<name>/index.ts` | `generate-json`, `generate-text`, `account`, `create-checkout`, `portal`, `paddle-webhook`. |
 | `auth-core.js` | Extension-side PKCE helpers (`CF_AUTH`), loaded by the worker. |
 | `scripts/db-test.sh`, `scripts/smoke-cloud.sh`, `scripts/smoke-paddle-webhook.sh` | Local DB assertions; end-to-end proxy smoke with a stubbed Gemini; webhook smoke with `openssl`-signed Paddle events. |
-| `site/` | Static site deployed to Vercel project `catchfinder` → https://catchfinder.vercel.app (`index.html`, `checkout.html`, `thanks.html`). |
+| `site/` | Static site deployed to Vercel project `catchfinder` → https://catchfinder.vercel.app (landing, legal pages, `checkout.html`, `thanks.html`). See [site.md](site.md). |
 
 ## Request contract (extension ↔ proxy)
 
@@ -46,7 +46,7 @@ Paddle ──► functions/v1/paddle-webhook ──► profiles.tier / subscript
 - PKCE (`code_challenge_method=s256`) through `chrome.identity.launchWebAuthFlow`; the redirect is `https://<extension-id>.chromiumapp.org/`. The code is exchanged at `/auth/v1/token?grant_type=pkce` with `{ auth_code, code_verifier }`.
 - Refresh 5 minutes before expiry (`grant_type=refresh_token`), single in-flight refresh. A rejected refresh clears `token`/`refreshToken` but keeps `tier`, so the profile shows "session expired — sign in again". A network error keeps the current token.
 - Functions verify tokens against `SUPABASE_JWKS` (ES256 project keys **and** the legacy `oct` HS256 key); `SUPABASE_JWT_SECRET` is a fallback. The platform no longer injects the secret.
-- **Extension ID is pinned** by the `key` in `manifest.json`: `lpfijllnlbbgaelcillhechcgoclomhj` → redirect URL `https://lpfijllnlbbgaelcillhechcgoclomhj.chromiumapp.org/`. The matching private key (`cf-ext-key.pem`) is **not** in the repo; keep it somewhere safe. When publishing: upload the PEM with the first Web Store submission so the store ID equals the dev ID, or (simpler) publish once, read the store's ID, and add that second redirect URL to Supabase.
+- **Extension ID is pinned** by the `key` in `manifest.json`: `lpfijllnlbbgaelcillhechcgoclomhj` → redirect URL `https://lpfijllnlbbgaelcillhechcgoclomhj.chromiumapp.org/`. The matching private key (`cf-ext-key.pem`) is **not** in the repo; keep it somewhere safe. The store package (`scripts/package.sh`) strips `key`, so the Web Store assigns its own ID: after the first upload, add `https://<store-id>.chromiumapp.org/*` to the Supabase redirect URLs ([launch-checklist.md](launch-checklist.md) §6).
 
 ## Owner setup checklist (one-time)
 
@@ -97,4 +97,4 @@ Point the extension at the local stack with `cf_apiBase = "http://127.0.0.1:5532
 
 ## Data the backend holds
 
-Per user: email, tier, Paddle customer/subscription ids and status, period end; per day: counts of listings/requests/tokens. The proxy sees what the extension sends: listing titles/prices, photo URLs (fetched for inspection, not stored), chat messages. Nothing is logged beyond Supabase's function logs. This section feeds the privacy policy (SP3).
+Per user: email, tier, Paddle customer/subscription ids and status, period end; per day: counts of listings/requests/tokens. The proxy sees what the extension sends: listing titles/prices, photo URLs (fetched for inspection, not stored), chat messages. Nothing is logged beyond Supabase's function logs. The public privacy policy (`site/privacy.html`) is written from this section; keep them in sync.

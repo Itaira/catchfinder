@@ -25,7 +25,8 @@ Code: `tiers.js` (shared module → global `CF_TIERS`), wiring in
 - Developer flag: `cf_devTier = "pro"` forces Pro. The options page shows a
   "Developer" card with the toggle only when
   `chrome.runtime.getManifest().version_name` contains `dev`
-  (currently `"1.2.0 dev"`; drop the suffix for a store build).
+  (currently `"1.3.0 dev"`; `scripts/package.sh` drops `version_name` for the
+  store build, so the toggle never ships).
 - The worker (`background.js` `resolveProvider()`) routes a Pro account that
   has a `token` to the `cloud` provider regardless of the stored provider —
   see [providers.md](providers.md).
@@ -81,6 +82,25 @@ Code: `tiers.js` (shared module → global `CF_TIERS`), wiring in
 Policy guardrails: every creative is labeled; nothing is injected outside
 the panel / options page; no interstitials; no auto-opened tabs.
 
+## Sign-in gate
+
+Sign-in is mandatory on every tier. `CF_TIERS.isSignedIn()` is true while
+`cf_account` holds a session `token`; the developer Pro flag does **not**
+bypass it.
+
+- **Panel** (`content.js`): `#cf-gate` is a card with "Sign in with Google" and
+  Terms/Privacy links. `applyGate()` adds `.cf-gated` to the panel, which hides
+  everything except the header (and only its close button) and the gate. It
+  runs at init, on every `CF_TIERS.onChange`, and after each scan. `onScan()`
+  refuses while signed out. `gateSignIn()` sends `{cmd: "signIn"}`: a closed
+  popup is silent, errors show under the button, and success un-gates via
+  the account change. A rejected refresh (token cleared, email kept) shows
+  "Your session expired — sign in again."
+- **Popup** (`popup.js`): signed out shows only **Sign in to start** (same
+  command, errors in `#note`); signed in shows Scan.
+- Harness: `test/harness/t10-asserts.js` (panel, `index.html?signedout=1`)
+  and `popup-asserts.js` (`popup-stub.html`).
+
 ## Account bar
 
 `#cf-account` — 36 px strip at the bottom of the panel, always visible
@@ -110,6 +130,6 @@ today N / 250" and the reset time.
   (vm-loaded `tiers.js` with a stubbed `chrome.storage`).
 - `node test/cloud-provider.test.js` — worker side.
 - `./test/run-all.sh` runs every test file.
-- DOM behavior (picker, cap flow, ads cadence, profile, options page) was
-  verified in the stubbed harness page (`scratchpad/harness`); the checks
-  are described in the plan's Task 4–8 steps.
+- DOM behavior (picker, cap flow, ads cadence, profile, options page, sign-in
+  gate, popup) is asserted in the stubbed harness, `test/harness/` (see its
+  README).

@@ -7,15 +7,20 @@ no key) — and inspects photos for flaws on the listings you flag as catches.
 
 ## Current state
 
-v1.2.0 (dev) — multi-provider, loadable as an unpacked extension, with the
-extension-side scaffolding for **Free / Pro tiers**: Free = bring-your-own
-Gemini key + house-ad slots + a 250-listings/day cap with a counter; Pro =
-Google sign-in, our keys via the `cloud` provider (Supabase Edge Functions),
-no ads, no cap, $4.99/month through Paddle (merchant of record). See
+v1.3.0 (dev) — launch-ready build, not yet published. **Google sign-in is
+required for every tier**: until signed in, the panel and popup show only a
+sign-in gate. **Free / Pro tiers**: Free = bring-your-own Gemini key +
+house-ad slots + a 250-listings/day cap with a counter; Pro = our keys via
+the `cloud` provider (Supabase Edge Functions), no ads, 5,000/day fair use,
+$4.99/month through Paddle (merchant of record, no trial). See
 [tiers-and-ads.md](tiers-and-ads.md) and [backend.md](backend.md). The backend
-code is complete and locally tested; it goes live once the owner creates the
-Supabase/Google/Paddle resources listed in backend.md. Web Store launch is
-the remaining sub-project. Provider is picked in Settings; new installs
+is deployed (Supabase project `zxegjyulrbgxnnremnvl`, Paddle **sandbox**); the
+billing loop is proven end to end in sandbox. The public website
+(https://catchfinder.vercel.app: landing page, Privacy, Terms, Refunds,
+checkout) is live, the Web Store listing is drafted in
+[store-listing.md](store-listing.md), and `scripts/package.sh` builds the
+upload. What's left is owner-only (Paddle live, key rotation, Gemini credits,
+Web Store account): [launch-checklist.md](launch-checklist.md). Provider is picked in Settings; new installs
 default to **Gemini** (free key), existing installs with an Anthropic key stay
 on **Claude**. Two-tier scoring:
 
@@ -51,9 +56,10 @@ Bring-your-own-key + Gemini free tier covers the "free for users" goal.
 
 | File | Role |
 |------|------|
-| `manifest.json` | MV3 config (v1.2.0, `version_name` "1.2.0 dev" gates the developer tier toggle). Host perms for `*.facebook.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `*.fbcdn.net` (photo bytes for Gemini/Nano). `tabs` + `scripting` perms let the worker open/scrape/close item pages for the full photo set; `offscreen` hosts the on-device model. `icons` + `action.default_icon` point at `icons/icon{16,32,48,128}.png`. |
+| `manifest.json` | MV3 config (v1.3.0, `version_name` "1.3.0 dev" gates the developer tier toggle; `scripts/package.sh` strips it and the dev-only `key` for the store zip; `homepage_url` = the site). Host perms for `*.facebook.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `*.fbcdn.net` (photo bytes for Gemini/Nano), `*.supabase.co` (backend). `tabs` + `scripting` perms let the worker open/scrape/close item pages for the full photo set; `offscreen` hosts the on-device model. `icons` + `action.default_icon` point at `icons/icon{16,32,48,128}.png`. |
 | `supabase/` | Backend: migration (`profiles`, `usage_daily`, `webhook_events`), Edge Functions (`generate-json`, `generate-text`, `account`, `create-checkout`, `portal`, `paddle-webhook`) and their `_shared/` modules + Deno tests. See [backend.md](backend.md). |
-| `site/` | Static site on Vercel (https://catchfinder.vercel.app): landing page, `checkout.html` (Paddle.js overlay opened with `?_ptxn=`), `thanks.html`. See [backend.md](backend.md). |
+| `site/` | Static site on Vercel (https://catchfinder.vercel.app): landing page (`index.html` + shared `style.css`), `privacy.html`, `terms.html`, `refund.html`, `checkout.html` (Paddle.js overlay opened with `?_ptxn=`), `thanks.html`; `img/` holds the screenshots and the promo tile. See [site.md](site.md). |
+| `scripts/` | `screenshots.mjs` (store/site images), `page-shot.mjs` (responsive page capture), `check-site.py` (site link checker), `package.sh` (Web Store zip), plus the backend smoke scripts. See [site.md](site.md). |
 | `auth-core.js` | PKCE helpers for Google sign-in (`CF_AUTH`), loaded by the worker. |
 | `tiers.js` | Shared module (`CF_TIERS`) loaded before `content.js` and by the options page: account state / `isPro()`, free daily quota, ad-slot component with pluggable sources. See [tiers-and-ads.md](tiers-and-ads.md). |
 | `content.js` | Runs on Marketplace pages: auto-scroll, scrape, the side-panel overlay UI, the per-listing chat view, account bar + profile view. See [scraping-and-ui.md](scraping-and-ui.md), [chat.md](chat.md), [tiers-and-ads.md](tiers-and-ads.md). |
@@ -62,8 +68,8 @@ Bring-your-own-key + Gemini free tier covers the "free for users" goal.
 | `offscreen.html/js` | Offscreen document that hosts the `LanguageModel` session (the Prompt API isn't available in workers) and relays requests. |
 | `overlay.css` | Styles for the injected panel (all classes namespaced `cf-`). |
 | `options.html/js` | Provider picker (Gemini / Claude / Chrome built-in), per-provider keys + model dropdowns, Nano download button, default search intent (`chrome.storage.local`). See [options.md](options.md). |
-| `popup.html/js` | Toolbar popup: trigger a scan / open settings. |
-| `test/` | Node regression scripts (no framework): `./test/run-all.sh` or `node test/<name>.test.js`. Gemini grounding-429 / 503 ladder / in-stream errors, usage ledger, tiers (account, quota, ads), cloud provider. |
+| `popup.html/js` | Toolbar popup: trigger a scan / open settings; signed out it shows only "Sign in to start". |
+| `test/` | Node regression scripts (no framework): `./test/run-all.sh` or `node test/<name>.test.js`. Gemini grounding-429 / 503 ladder / in-stream errors, usage ledger, tiers (account, quota, ads), cloud provider. `test/package.test.sh` checks the store zip. `test/harness/` is the stubbed-`chrome.*` DOM harness for the panel, options page and popup, plus `showcase.html` and `promo.html` for the images (see its README). |
 | `icons/` | Extension logo (violet circle + star + hook) at 16/32/48/128 px, generated from the source PNG in the project root (`Code_Generated_Image.png`, padded to a transparent square). |
 
 ### Data flow
@@ -91,11 +97,14 @@ the fbcdn bytes itself (base64 inline data / `Blob`). Details in
 ## Setup
 
 1. `chrome://extensions` → enable Developer mode → **Load unpacked** → select this folder.
-2. Click the extension → **Settings** → pick a provider (Gemini free key, Claude API key, or Chrome built-in), paste the key / download the on-device model, pick models, save.
-3. Go to a Facebook Marketplace **search results** page → open the 🎯 panel → **Scan this search**.
-4. Click **Deep inspect photos** on any catch for a vision flaw-check.
-5. Click **Chat** on any card to ask follow-up questions about that listing.
-6. **Pro:** account bar → **Sign in with Google** → **Upgrade to Pro**; no key needed afterwards.
+2. Open a Marketplace page → the panel shows **Sign in with Google** (required for every tier).
+3. Click the extension → **Settings** → pick a provider (Gemini free key, Claude API key, or Chrome built-in), paste the key / download the on-device model, pick models, save.
+4. Go to a Facebook Marketplace **search results** page → open the 🎯 panel → **Scan this search**.
+5. Click **Deep inspect photos** on any catch for a vision flaw-check.
+6. Click **Chat** on any card to ask follow-up questions about that listing.
+7. **Pro:** account bar → profile → **Upgrade to Pro**; no key needed afterwards.
+
+Release: `sh scripts/package.sh` → `dist/catch-finder-<version>.zip` (see [launch-checklist.md](launch-checklist.md)).
 
 ## Token optimization
 

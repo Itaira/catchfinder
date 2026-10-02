@@ -15,6 +15,10 @@ python3 -m http.server 8765 --bind 127.0.0.1   # from the repo root
   `?seed=<json>` merges extra `chrome.storage.local` keys (e.g. a quota).
 - `http://127.0.0.1:8765/test/harness/options-stub.html` — options page.
 - `http://127.0.0.1:8765/test/harness/popup-stub.html` — toolbar popup.
+- `http://127.0.0.1:8765/test/harness/showcase.html?state=results|list|catch|chat|pro|signin`
+  — the panel with a caption column, used by `scripts/screenshots.mjs` for
+  the store and site images (`&panelOnly=1` hides the caption).
+- `http://127.0.0.1:8765/test/harness/promo.html` — the 440×280 promo tile.
 
 Each `t*-asserts.js` returns `{ pass: [...], fail: [...] }`. Run one in the
 page's DevTools console (or via browser automation):
@@ -33,6 +37,7 @@ await eval(await fetch('/test/harness/t5-asserts.js', { cache: 'reload' }).then(
 | `t9-asserts.js` | index | profile → worker commands |
 | `fix-asserts.js` | index | midnight unlock, tier change mid-scan, profile ↔ chat |
 | `t10-asserts.js` | index `?signedout=1` | sign-in gate |
+| `popup-asserts.js` | popup-stub | popup sign-in gate |
 
 Hard-reload assets (`fetch(f, {cache:'reload'})`) after editing extension files;
 the dev server sends no cache headers.
