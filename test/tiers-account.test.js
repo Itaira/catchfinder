@@ -51,6 +51,22 @@ if (require.main === module) (async () => {
   await c.CF_TIERS.signOut();
   checks["signOut → free"] = c.CF_TIERS.isPro() === false && !store.cf_account;
 
+  c = makeCtx({});
+  await c.CF_TIERS.load();
+  checks["isSignedIn: no account → false"] = c.CF_TIERS.isSignedIn() === false;
+  c = makeCtx({ cf_account: { tier: "free", email: "a@b.c", token: "t" } });
+  await c.CF_TIERS.load();
+  checks["isSignedIn: account with token → true"] = c.CF_TIERS.isSignedIn() === true;
+  c = makeCtx({ cf_account: { tier: "pro", email: "a@b.c", token: "" } });
+  await c.CF_TIERS.load();
+  checks["isSignedIn: empty token → false"] = c.CF_TIERS.isSignedIn() === false;
+  c = makeCtx({ cf_devTier: "pro" });
+  await c.CF_TIERS.load();
+  checks["dev Pro flag doesn't bypass sign-in"] = c.CF_TIERS.isPro() === true && c.CF_TIERS.isSignedIn() === false;
+  const st2 = {}; c = makeCtx(st2); await c.CF_TIERS.load();
+  await c.chrome.storage.local.set({ cf_account: { tier: "free", email: "a@b.c", token: "t" } });
+  checks["isSignedIn follows storage changes"] = c.CF_TIERS.isSignedIn() === true;
+
   checks["constants"] = c.CF_TIERS.FREE_DAILY_LISTINGS === 250 && c.CF_TIERS.DEFAULT_MAX === 150
     && c.CF_TIERS.MAX_CHOICES_FREE.join() === "25,50,100,150" && c.CF_TIERS.MAX_CHOICES_PRO.join() === "25,50,100,150,250";
 
