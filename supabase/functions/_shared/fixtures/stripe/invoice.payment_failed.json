@@ -1,0 +1,1 @@
+{ "id": "evt_inv_1", "type": "invoice.payment_failed", "data": { "object": { "id": "in_1", "customer": "cus_1", "subscription": "sub_1" } } }

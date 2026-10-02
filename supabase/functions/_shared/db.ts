@@ -1,10 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { DbClient } from "./usage.ts";
 import type { Profile } from "./profile.ts";
+import type { WebhookDb } from "./webhook.ts";
 
 // Service-role client: bypasses RLS, used only inside functions.
 // deno-lint-ignore no-explicit-any
-export function supabaseDb(): DbClient & { raw: SupabaseClient<any, "public", "public"> } {
+export function supabaseDb(): WebhookDb & { raw: SupabaseClient<any, "public", "public"> } {
   const raw = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   return {
     raw,
@@ -25,6 +25,22 @@ export function supabaseDb(): DbClient & { raw: SupabaseClient<any, "public", "p
       const { data, error } = await raw.from("usage_daily").select("listings, requests").eq("user_id", userId).eq("day", day).maybeSingle();
       if (error) throw error;
       return { listings: (data as { listings?: number } | null)?.listings ?? 0, requests: (data as { requests?: number } | null)?.requests ?? 0 };
+    },
+    async recordEvent(id) {
+      const { error } = await raw.from("stripe_events").insert({ id });
+      if (!error) return true;
+      if (error.code === "23505") return false; // unique violation = duplicate delivery
+      throw error;
+    },
+    async findProfileByCustomer(c) {
+      const { data, error } = await raw.from("profiles").select("*").eq("stripe_customer_id", c).maybeSingle();
+      if (error) throw error;
+      return (data as Profile | null) ?? null;
+    },
+    async findProfileBySubscription(s) {
+      const { data, error } = await raw.from("profiles").select("*").eq("stripe_subscription_id", s).maybeSingle();
+      if (error) throw error;
+      return (data as Profile | null) ?? null;
     }
   };
 }
