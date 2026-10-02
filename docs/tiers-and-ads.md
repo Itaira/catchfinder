@@ -2,7 +2,7 @@
 
 Extension-side half of the Free/Pro product (spec:
 `superpowers/specs/2026-10-01-tiers-ads-account-design.md`). The backend half
-(Google sign-in, proxy, Stripe) is in [backend.md](backend.md); until the
+(Google sign-in, proxy, Paddle billing) is in [backend.md](backend.md); until the
 owner deploys it, the Pro paths can still be exercised through the developer
 flag.
 
@@ -98,7 +98,7 @@ history/usage re-open; chat re-opens the same thread). Buttons send one-shot
 commands to the worker (`chrome.runtime.sendMessage({ cmd })`): signed out →
 **Sign in with Google** (`signIn`; a closed popup is silent, errors show in
 the status line); signed-in Free → **Upgrade to Pro — $4.99 / month**
-(`checkout`, opens Stripe in a new tab) and "Already paid? Refresh status"
+(`checkout`, opens Paddle checkout on catchfinder.vercel.app in a new tab) and "Already paid? Refresh status"
 (`accountSync`); Pro → **Manage subscription** (`portal`) and a "Renews
 <date>" line; **Sign out** (`signOut`). A Pro account whose session expired
 shows "sign in again" with the sign-in button. Free users also see "Scored

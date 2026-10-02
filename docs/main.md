@@ -11,10 +11,10 @@ v1.2.0 (dev) — multi-provider, loadable as an unpacked extension, with the
 extension-side scaffolding for **Free / Pro tiers**: Free = bring-your-own
 Gemini key + house-ad slots + a 250-listings/day cap with a counter; Pro =
 Google sign-in, our keys via the `cloud` provider (Supabase Edge Functions),
-no ads, no cap, $4.99/month through Stripe. See
+no ads, no cap, $4.99/month through Paddle (merchant of record). See
 [tiers-and-ads.md](tiers-and-ads.md) and [backend.md](backend.md). The backend
 code is complete and locally tested; it goes live once the owner creates the
-Supabase/Google/Stripe resources listed in backend.md. Web Store launch is
+Supabase/Google/Paddle resources listed in backend.md. Web Store launch is
 the remaining sub-project. Provider is picked in Settings; new installs
 default to **Gemini** (free key), existing installs with an Anthropic key stay
 on **Claude**. Two-tier scoring:
@@ -52,7 +52,8 @@ Bring-your-own-key + Gemini free tier covers the "free for users" goal.
 | File | Role |
 |------|------|
 | `manifest.json` | MV3 config (v1.2.0, `version_name` "1.2.0 dev" gates the developer tier toggle). Host perms for `*.facebook.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `*.fbcdn.net` (photo bytes for Gemini/Nano). `tabs` + `scripting` perms let the worker open/scrape/close item pages for the full photo set; `offscreen` hosts the on-device model. `icons` + `action.default_icon` point at `icons/icon{16,32,48,128}.png`. |
-| `supabase/` | Backend: migration (`profiles`, `usage_daily`, `stripe_events`), Edge Functions (`generate-json`, `generate-text`, `account`, `create-checkout`, `portal`, `stripe-webhook`) and their `_shared/` modules + Deno tests. See [backend.md](backend.md). |
+| `supabase/` | Backend: migration (`profiles`, `usage_daily`, `webhook_events`), Edge Functions (`generate-json`, `generate-text`, `account`, `create-checkout`, `portal`, `paddle-webhook`) and their `_shared/` modules + Deno tests. See [backend.md](backend.md). |
+| `site/` | Static site on Vercel (https://catchfinder.vercel.app): landing page, `checkout.html` (Paddle.js overlay opened with `?_ptxn=`), `thanks.html`. See [backend.md](backend.md). |
 | `auth-core.js` | PKCE helpers for Google sign-in (`CF_AUTH`), loaded by the worker. |
 | `tiers.js` | Shared module (`CF_TIERS`) loaded before `content.js` and by the options page: account state / `isPro()`, free daily quota, ad-slot component with pluggable sources. See [tiers-and-ads.md](tiers-and-ads.md). |
 | `content.js` | Runs on Marketplace pages: auto-scroll, scrape, the side-panel overlay UI, the per-listing chat view, account bar + profile view. See [scraping-and-ui.md](scraping-and-ui.md), [chat.md](chat.md), [tiers-and-ads.md](tiers-and-ads.md). |
