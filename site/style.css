@@ -1,32 +1,200 @@
+/* Catch Finder site. Dark, editorial: Instrument Serif headlines, Geist text,
+   one accent. Shared by every page (landing, legal, checkout, thanks). */
+
+/* Fonts are self-hosted (latin subset, SIL Open Font License) so the site
+   sends no visitor IPs to Google. Geist is a variable font: one file, 400–600. */
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 400 600; font-display: swap; src: url(fonts/Geist-variable.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/InstrumentSerif-normal-400.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/InstrumentSerif-italic-400.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 :root {
-  --cf-bg: #0c0d10; --cf-surface: #16181d; --cf-surface-2: #1d2027;
-  --cf-line: rgba(255,255,255,0.06); --cf-line-strong: rgba(255,255,255,0.11);
-  --cf-text: #f4f5f7; --cf-text-2: #a0a6b0; --cf-muted: #6a7080;
-  --cf-accent: #7c74ff; --cf-accent-hover: #8f88ff; --cf-accent-soft: rgba(124,116,255,0.16);
+  --bg: #0c0d10;
+  --bg-2: #111318;
+  --surface: #16181d;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.13);
+  --text: #f4f5f7;
+  --text-2: #a7adb7;
+  --muted: #6d7381;
+  --accent: #7c74ff;
+  --accent-2: #b8b3ff;
+  --accent-soft: rgba(124, 116, 255, 0.14);
+  --good: #35d6a3;
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --max: 1160px;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--cf-bg); color: var(--cf-text); }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 15px; line-height: 1.55; min-height: 100vh;
-  display: flex; flex-direction: column; align-items: center; padding: 48px 16px;
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased;
 }
-main { width: 100%; max-width: 560px; }
-.head { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
-.head img { width: 40px; height: 40px; }
-.head span { font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
-h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 10px; }
-p { color: var(--cf-text-2); margin: 0 0 14px; }
-.card { background: var(--cf-surface); border: 1px solid var(--cf-line); border-radius: 12px; padding: 20px; margin: 20px 0; }
-.price { font-size: 32px; font-weight: 700; color: var(--cf-text); }
-.price small { font-size: 14px; font-weight: 500; color: var(--cf-text-2); }
-ul { color: var(--cf-text-2); padding-left: 20px; margin: 10px 0 0; }
-li { margin: 4px 0; }
-.status { display: flex; align-items: center; gap: 10px; color: var(--cf-text-2); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cf-accent); animation: pulse 1.2s ease-in-out infinite; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 28px; }
+
+/* ---- Header ------------------------------------------------------------- */
+.site-head { border-bottom: 1px solid var(--line); }
+.site-head .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; letter-spacing: -0.01em; }
+.logo img { width: 28px; height: 28px; }
+.nav { display: flex; align-items: center; gap: 30px; font-size: 14.5px; }
+.nav a { text-decoration: none; color: var(--text-2); }
+.nav a:hover { color: var(--text); }
+.nav .btn { color: var(--text); }
+
+/* ---- Buttons -------------------------------------------------------------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  font: 600 15px/1 var(--sans); padding: 14px 20px; border-radius: 10px;
+  border: 1px solid transparent; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #8f88ff; }
+.btn-ghost { border-color: var(--line-strong); color: var(--text); }
+.btn-ghost:hover { border-color: rgba(255, 255, 255, 0.28); }
+.btn-small { padding: 9px 14px; font-size: 13.5px; }
+.link-arrow { color: var(--text-2); text-decoration: none; font-weight: 500; }
+.link-arrow:hover { color: var(--text); }
+
+/* ---- Hero (Z-pattern) ----------------------------------------------------- */
+.hero { padding: 84px 0 40px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 56px; align-items: start; }
+.eyebrow { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 22px; }
+.hero h1 {
+  font: 400 clamp(46px, 6.4vw, 84px)/0.98 var(--serif); letter-spacing: -0.015em; margin: 0 0 26px;
+}
+.hero h1 em { font-style: italic; color: var(--accent-2); }
+.lede { font-size: 19px; color: var(--text-2); max-width: 540px; margin: 0 0 34px; }
+.cta-row { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.facts { display: flex; gap: 22px; flex-wrap: wrap; margin: 30px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+.facts li::before { content: "—"; color: var(--accent); margin-right: 8px; }
+.soon { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
+.shot {
+  position: relative; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--line-strong); background: var(--bg-2);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.hero .shot { height: 640px; margin-top: 8px; transform: translateX(18px); }
+.shot::after { /* fade the cut-off edge of a tall screenshot */
+  content: ""; position: absolute; inset: auto 0 0 0; height: 90px;
+  background: linear-gradient(to bottom, rgba(12, 13, 16, 0), var(--bg-2));
+}
+
+/* ---- Numbers strip ------------------------------------------------------- */
+.numbers { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 56px; }
+.numbers .wrap { display: grid; grid-template-columns: repeat(3, 1fr); }
+.numbers .wrap > div { padding: 28px 0; }
+.numbers .wrap > div + div { border-left: 1px solid var(--line); padding-left: 32px; }
+.numbers b { display: block; font: 400 40px/1 var(--serif); color: var(--text); margin-bottom: 8px; }
+.numbers span { color: var(--text-2); font-size: 14.5px; }
+
+/* ---- Section headings ---------------------------------------------------- */
+section { scroll-margin-top: 20px; }
+.section-head { max-width: 640px; margin: 0 0 56px; }
+.section-head h2 { font: 400 clamp(36px, 4.2vw, 54px)/1.04 var(--serif); letter-spacing: -0.01em; margin: 0 0 14px; }
+.section-head p { color: var(--text-2); margin: 0; font-size: 17px; }
+
+/* ---- How it works (alternating) ----------------------------------------- */
+.how { padding: 110px 0 40px; }
+.step { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 72px; align-items: center; margin-bottom: 104px; }
+.step.flip { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+.step.flip .step-text { order: 2; }
+.step-num { font: italic 400 72px/1 var(--serif); color: var(--accent); margin-bottom: 10px; }
+.step h3 { font: 400 34px/1.1 var(--serif); margin: 0 0 14px; }
+.step p { color: var(--text-2); margin: 0 0 12px; max-width: 460px; }
+.step .shot { width: min(360px, 100%); height: auto; aspect-ratio: 1 / 2; } /* whole panel, near its real 400 px */
+.step .shot::after { display: none; }
+.step.flip .shot { justify-self: start; }
+.step:not(.flip) .shot { justify-self: end; }
+.step .shot.pos-mid img { object-position: center 72%; }
+
+/* ---- Pricing (comparison table) ----------------------------------------- */
+.pricing { padding: 90px 0; border-top: 1px solid var(--line); background: var(--bg-2); }
+.compare { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.compare th, .compare td { text-align: left; padding: 18px 20px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.compare thead th { border-bottom: 1px solid var(--line-strong); padding-bottom: 22px; }
+.compare thead th:first-child { width: 34%; }
+.plan-name { display: block; font: 400 30px/1 var(--serif); margin-bottom: 8px; }
+.plan-price { font-size: 15px; color: var(--text-2); font-weight: 500; }
+.plan-price b { color: var(--text); font-size: 22px; font-weight: 600; }
+.compare tbody th { font-weight: 500; color: var(--text-2); }
+.compare td.pro { color: var(--text); }
+.col-pro { background: var(--accent-soft); }
+.compare .note { color: var(--muted); font-size: 13.5px; display: block; margin-top: 4px; }
+.pricing .after { color: var(--muted); font-size: 14px; margin: 22px 0 0; }
+
+/* ---- FAQ ------------------------------------------------------------------ */
+.faq { padding: 100px 0; }
+.faq .wrap { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 64px; }
+.faq details { border-bottom: 1px solid var(--line); padding: 22px 0; }
+.faq details:first-of-type { border-top: 1px solid var(--line); }
+.faq summary { cursor: pointer; list-style: none; font-weight: 500; font-size: 17px; display: flex; justify-content: space-between; gap: 20px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--muted); font-weight: 400; }
+.faq details[open] summary::after { content: "–"; }
+.faq details p { color: var(--text-2); margin: 12px 0 0; }
+
+/* ---- Footer -------------------------------------------------------------- */
+.site-foot { border-top: 1px solid var(--line); padding: 44px 0 56px; font-size: 14px; color: var(--muted); }
+.site-foot .wrap { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: start; }
+.site-foot nav { display: flex; gap: 22px; flex-wrap: wrap; }
+.site-foot nav a { text-decoration: none; color: var(--text-2); }
+.site-foot nav a:hover { color: var(--text); }
+.site-foot p { margin: 8px 0 0; }
+
+/* ---- Legal pages --------------------------------------------------------- */
+.doc { padding: 72px 0 96px; }
+.doc .wrap { max-width: 760px; }
+.doc h1 { font: 400 clamp(40px, 5vw, 58px)/1.02 var(--serif); margin: 0 0 10px; }
+.doc .updated { color: var(--muted); font-size: 14px; margin: 0 0 40px; }
+.doc h2 { font: 400 28px/1.15 var(--serif); margin: 44px 0 12px; }
+.doc h3 { font-size: 16px; margin: 26px 0 8px; }
+.doc p, .doc li { color: var(--text-2); }
+.doc ul { padding-left: 20px; }
+.doc li { margin: 6px 0; }
+.doc strong { color: var(--text); font-weight: 600; }
+.doc table { width: 100%; border-collapse: collapse; margin: 14px 0 6px; font-size: 14.5px; }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: 12px 14px; border: 1px solid var(--line); }
+.doc th { color: var(--text); font-weight: 600; background: var(--bg-2); }
+.doc td { color: var(--text-2); }
+.doc .callout { border-left: 2px solid var(--accent); padding: 4px 0 4px 18px; margin: 18px 0; }
+
+/* ---- Utility pages (checkout, thanks) ----------------------------------- */
+.page-center { padding: 84px 0 110px; }
+.page-center .wrap { max-width: 620px; }
+.page-center h1 { font: 400 48px/1.05 var(--serif); margin: 0 0 14px; }
+.page-center p { color: var(--text-2); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; margin: 22px 0; }
+.status { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 .err { color: #fca5a5; }
-a { color: var(--cf-accent); }
-footer { margin-top: auto; padding-top: 40px; color: var(--cf-muted); font-size: 12px; }
-footer a { color: var(--cf-muted); }
+.card ul { color: var(--text-2); padding-left: 20px; margin: 10px 0 0; }
+
+/* ---- Responsive ---------------------------------------------------------- */
+@media (max-width: 900px) {
+  .hero { padding-top: 52px; }
+  .hero .wrap, .step, .step.flip, .faq .wrap { grid-template-columns: 1fr; gap: 36px; }
+  .hero .shot { transform: none; height: 520px; }
+  .step.flip .step-text { order: 0; }
+  .step .shot, .step:not(.flip) .shot, .step.flip .shot { justify-self: stretch; width: 100%; aspect-ratio: auto; height: 460px; }
+  .step .shot::after { display: block; }
+  .step { margin-bottom: 76px; }
+  .numbers .wrap { grid-template-columns: 1fr; }
+  .numbers .wrap > div + div { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
+  .nav a:not(.btn) { display: none; }
+  .compare th, .compare td { padding: 14px 10px; }
+  .compare thead th:first-child { width: 30%; }
+  .site-foot .wrap { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .wrap { padding: 0 18px; }
+  .lede { font-size: 17px; }
+  .compare { font-size: 14px; }
+  .plan-name { font-size: 24px; }
+}

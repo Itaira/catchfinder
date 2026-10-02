@@ -4,18 +4,47 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Catch Finder Pro — Checkout</title>
+  <meta name="description" content="Secure checkout for Catch Finder Pro." />
   <link rel="icon" href="logo.png" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
 </head>
 <body>
-  <main>
-    <div class="head"><img src="logo.png" alt="" /><span>Catch Finder</span></div>
-    <h1>Upgrade to Pro</h1>
-    <div class="card"><div class="status" id="status"><span class="dot"></span><span>Opening secure checkout…</span></div></div>
-    <p>Payments are processed by Paddle, our merchant of record. Catch Finder never sees your card details.</p>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="logo" href="index.html"><img src="logo.png" alt="" />Catch Finder</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html#how">How it works</a>
+        <a href="index.html#pricing">Pricing</a>
+        <a href="index.html#faq">FAQ</a>
+        <a class="btn btn-ghost btn-small" href="index.html#pricing">Get Catch Finder</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-center">
+    <div class="wrap">
+      <h1>Upgrade to Pro</h1>
+      <div class="card"><div class="status" id="status"><span class="dot"></span><span>Opening secure checkout…</span></div></div>
+      <p>Payments are processed by Paddle, our merchant of record. Catch Finder never sees your card details. Any charge can be refunded in full within 14 days (<a href="refund.html">Refund Policy</a>).</p>
+    </div>
   </main>
-  <footer>Catch Finder · <a href="index.html">Home</a></footer>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div>
+        <a class="logo" href="index.html"><img src="logo.png" alt="" />Catch Finder</a>
+        <p>Catch Finder is not affiliated with, endorsed by or sponsored by Meta Platforms or Facebook.</p>
+        <p>© 2026 Catch Finder</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="refund.html">Refunds</a>
+        <a href="mailto:itai.raviv1@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </footer>
   <script>
     // Opened by the extension with ?_ptxn=<transaction id>; Paddle.js sees
     // the param and opens the overlay checkout for that transaction.

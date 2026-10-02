@@ -38,8 +38,10 @@
       transition: background 0.15s ease, transform 0.1s ease;
     }
     button:active { transform: scale(0.99); }
-    #scan { background: var(--cf-accent); color: #fff; }
-    #scan:hover { background: var(--cf-accent-hover); }
+    #scan, #signin { background: var(--cf-accent); color: #fff; }
+    #scan:hover, #signin:hover { background: var(--cf-accent-hover); }
+    #signin:disabled { opacity: 0.6; cursor: progress; }
+    [hidden] { display: none !important; }
     #settings { background: var(--cf-surface); color: var(--cf-text); border: 1px solid var(--cf-line-strong); }
     #settings:hover { background: var(--cf-surface-2); }
     #note { color: #f0b429; font-size: 11px; margin-top: 6px; display: none; }
@@ -47,10 +49,12 @@
 </head>
 <body>
   <div class="head"><img src="icons/icon48.png" alt="" /><h1>Catch Finder</h1></div>
-  <p>Open a Facebook Marketplace search, then scan it.</p>
-  <button id="scan">Scan current search</button>
+  <p id="intro">Open a Facebook Marketplace search, then scan it.</p>
+  <button id="signin" hidden>Sign in to start</button>
+  <button id="scan" hidden>Scan current search</button>
   <button id="settings">Settings</button>
   <div id="note">Open a Marketplace search page first.</div>
+  <script src="tiers.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

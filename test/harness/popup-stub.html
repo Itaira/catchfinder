@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>popup stub</title></head><body>
+<script>
+// Loads the real popup.html with a stubbed chrome API. ?signedin=1 seeds an account.
+const store = {}; const L = []; window.__cmds = [];
+if (new URLSearchParams(location.search).has("signedin")) store.cf_account = { tier: "free", email: "ada@example.com", name: "Ada", token: "t" };
+window.chrome = {
+  runtime: {
+    getManifest: () => ({ version: "1.3.0" }), openOptionsPage() { window.__cmds.push("openOptionsPage"); },
+    sendMessage(msg, cb) {
+      window.__cmds.push(msg.cmd);
+      let r = { ok: false, error: "unknown" };
+      if (msg.cmd === "signIn") {
+        if (window.__failSignIn) r = { ok: false, error: "Sign-in failed: popup blocked" };
+        else { const acc = { tier: "free", email: "ada@example.com", name: "Ada", token: "t" }; chrome.storage.local.set({ cf_account: acc }); r = { ok: true, account: acc }; }
+      }
+      setTimeout(() => cb && cb(r), 30);
+    }
+  },
+  tabs: { query: async () => [{ id: 1, url: "https://www.facebook.com/marketplace/category/search?query=desk" }], sendMessage: async (id, m) => { window.__cmds.push("tab:" + m.type); } },
+  storage: { local: {
+    async get(k) { const keys = Array.isArray(k) ? k : (typeof k === "string" ? [k] : Object.keys(k)); const o = {}; for (const key of keys) if (key in store) o[key] = store[key]; return o; },
+    async set(o) { const ch = {}; for (const k in o) ch[k] = { newValue: o[k] }; Object.assign(store, o); L.forEach((f) => f(ch, "local")); },
+    async remove(k) { const ch = {}; for (const key of [].concat(k)) { ch[key] = {}; delete store[key]; } L.forEach((f) => f(ch, "local")); }
+  }, onChanged: { addListener: (f) => L.push(f) } }
+};
+window.close = () => { window.__closed = true; };
+fetch('/popup.html', { cache: 'reload' }).then((r) => r.text()).then(async (html) => {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const srcs = [...doc.querySelectorAll('script[src]')].map((s) => s.getAttribute('src'));
+  document.head.append(...doc.head.querySelectorAll('style'));
+  document.body.append(...[...doc.body.childNodes].filter((n) => n.nodeName !== 'SCRIPT'));
+  for (const src of srcs) { const code = await fetch('/' + src, { cache: 'reload' }).then((r) => r.text()); const el = document.createElement('script'); el.textContent = code; document.body.appendChild(el); }
+  window.__ready = true;
+});
+</script></body></html>

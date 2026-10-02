@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset="utf-8"><title>CF harness</title>
+<link rel="stylesheet" href="/overlay.css">
+<style>body{background:#fff;font-family:sans-serif;margin:0} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:12px;width:700px}
+.card{border:1px solid #ddd;padding:8px} .card img{width:100%;height:120px;object-fit:cover}</style></head>
+<body>
+<div class="grid" id="grid"></div>
+<script>
+// ---- chrome.* stub ----
+const pt = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"});
+const today = pt.format(new Date()), yday = pt.format(new Date(Date.now()-864e5));
+const store = { cf_maxListings: 25, cf_skipPlaceholder: true, cf_usageCaps: { "gemini-3.8-flash": 20 },
+  cf_errors: [
+    { ts: Date.now()-30000, provider:"gemini", model:"gemini-3.5-flash-lite", kind:"chat", status:503, endpoint:"streamGenerateContent", tool:false, thinking:true, images:4, detail:"The model is overloaded. Please try again later." },
+    { ts: Date.now()-36000, provider:"gemini", model:"gemini-3.8-flash", kind:"chat", status:503, endpoint:"streamGenerateContent", tool:true, thinking:true, images:4, detail:"The model is overloaded. Please try again later." } ],
+  cf_usage: {
+    [yday]: { gemini: { "gemini-3.5-flash-lite": { requests: 41, in: 52000, out: 9100, thinking: 0, errors429: 0, kinds: { rank: 41 } } } },
+    [today]: { gemini: {
+      "gemini-3.5-flash-lite": { requests: 12, in: 15400, out: 2600, thinking: 0, errors429: 0, kinds: { rank: 12 } },
+      "gemini-3.8-flash": { requests: 17, in: 20100, out: 4800, thinking: 1900, errors429: 3, kinds: { inspect: 3, chat: 14 } } },
+      nano: { "gemini-nano": { requests: 2, in: 0, out: 0, thinking: 0, errors429: 0, kinds: { chat: 2 } } } } } };
+const changedListeners = [];
+try { const seed = new URLSearchParams(location.search).get("seed"); if (seed) Object.assign(store, JSON.parse(seed)); } catch (e) { console.error("bad seed", e); }
+delete store.cf_maxListings; // default comes from tiers
+// Signed in by default (sign-in is mandatory since v1.3); ?signedout=1 starts at the gate.
+if (!new URLSearchParams(location.search).has("signedout") && !store.cf_account) {
+  store.cf_account = { tier: "free", email: "ada@example.com", name: "Ada", token: "t", refreshToken: "r", expiresAt: Date.now() + 3600e3, updatedAt: 1 };
+}
+const listeners = [];
+window.chrome = {
+  runtime: {
+    openOptionsPage(){ console.log("[openOptionsPage]"); }, onMessage:{addListener(f){ (window.__msgListeners = window.__msgListeners || []).push(f); }}, id:"harness",
+    sendMessage(msg, cb){ window.__cmds = window.__cmds || []; window.__cmds.push(msg.cmd); let r;
+      if (msg.cmd === "signIn") { if (window.__failSignIn) r = { ok:false, error:"Sign-in failed: popup blocked" }; else if (window.__cancelSignIn) r = { ok:true, account:null }; else { const acc = { tier:"free", email:"ada@example.com", name:"Ada", token:"t", refreshToken:"r", expiresAt: Date.now()+3600e3, updatedAt: Date.now() }; chrome.storage.local.set({ cf_account: acc }); r = { ok:true, account: acc }; } }
+      else if (msg.cmd === "signOut") { chrome.storage.local.remove("cf_account"); r = { ok:true }; }
+      else if (msg.cmd === "accountSync") { r = { ok:true, account: store.cf_account }; }
+      else if (msg.cmd === "checkout" || msg.cmd === "portal") { r = { ok:true }; }
+      else r = { ok:false, error:"unknown" };
+      setTimeout(() => cb && cb(r), 30); }, getManifest(){ return { version:"1.2.0", version_name:"1.2.0 dev" }; },
+    connect(){ 
+      const handlers=[]; const dis=[]; let cancelled=false; let timer=null;
+      const port={
+        onMessage:{addListener(f){handlers.push(f)}}, onDisconnect:{addListener(f){dis.push(f)}},
+        postMessage(msg){
+          const emit=(m)=>handlers.forEach(f=>f(m));
+          if(msg.cmd==="status") return setTimeout(()=>emit({type:"result",data:{ready:true,label:"Stub AI"}}),10);
+          if(msg.cmd==="cancel"){ cancelled=true; return; }
+          if(msg.cmd==="rank" && window.__cfStubFail){ setTimeout(()=>emit({type:"error",error:"stub failure"}),200); return; }
+          if(msg.cmd==="rank"){
+            const L=msg.listings; const total=L.length; let done=0; const out=[];
+            const step=()=>{
+              if(cancelled||done>=total){ emit({type:"result",data:{listings:out,partial:cancelled&&done<total,scored:out.length,total}}); return; }
+              const batch=L.slice(done,done+5);
+              batch.forEach((l,i)=>out.push({...l,score:90-done-i,verdict:"ok",condition:"good",reason:"stub",is_catch:(done+i)%4===0,retail:"₪999"}));
+              done+=batch.length; emit({type:"progress",done,total}); timer=setTimeout(step,800);
+            };
+            setTimeout(step,300);
+          }
+        },
+        disconnect(){}
+      };
+      return port;
+    }
+  },
+  storage:{ local:{
+    async get(keys){ const o={}; (Array.isArray(keys)?keys:[keys]).forEach(k=>{ if(k in store)o[k]=store[k]; }); return o; },
+    async set(o){ const ch={}; for(const k in o) ch[k]={oldValue:store[k],newValue:o[k]}; Object.assign(store,o); console.log("[store.set]",JSON.stringify(o).slice(0,200)); changedListeners.forEach(f=>f(ch,"local")); },
+    async remove(k){ const ch={}; for(const key of [].concat(k)){ ch[key]={oldValue:store[key]}; delete store[key]; } changedListeners.forEach(f=>f(ch,"local")); },
+  }, onChanged:{addListener(f){changedListeners.push(f)}} }
+};
+// ---- fake marketplace grid: 60 cards, infinite-ish ----
+let n=0;
+function addCards(k){ const g=document.getElementById("grid"); for(let i=0;i<k;i++){ n++;
+  const a=document.createElement("a"); a.href="/marketplace/item/"+(100000+n)+"/?ref=x"; a.className="card";
+  a.innerHTML=`<img src="https://picsum.photos/seed/${n}/200/120" alt=""><div><div>₪${(n%7===0)?1:n*10}</div><div>Test item number ${n}</div><div>Tel Aviv</div></div>`;
+  g.appendChild(a);} }
+addCards(60);
+window.addEventListener("scroll",()=>{ if(innerHeight+scrollY>=document.body.scrollHeight-50 && n<200) addCards(30); });
+</script>
+<script src="/tiers.js"></script>
+<script src="/content.js"></script>
+</body></html>
