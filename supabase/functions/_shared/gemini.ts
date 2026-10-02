@@ -46,16 +46,29 @@ export async function withLadder<T>(models: string[], run: (m: string) => Promis
 
 const bytesToB64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 
+// Only Facebook's CDN is fetched (the proxy must not be an open fetcher),
+// and only up to MAX_IMAGE_BYTES per photo.
+const IMAGE_HOST = /(^|\.)(fbcdn\.net|facebook\.com)$/i;
+export const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+function allowedImageUrl(url: string): boolean {
+  try { const u = new URL(url); return u.protocol === "https:" && IMAGE_HOST.test(u.hostname); } catch (_) { return false; }
+}
+
 // Neutral parts → Gemini parts. Images are URLs (fbcdn); we fetch and inline
-// them. A dead photo URL is skipped, not an error.
+// them. A dead, foreign or oversized photo URL is skipped, not an error.
 export async function toGeminiParts(parts: Part[], fetchImpl: typeof fetch = fetch): Promise<Record<string, unknown>[]> {
   const out: Record<string, unknown>[] = [];
   for (const p of parts || []) {
     if (p.type === "text" && typeof p.text === "string") out.push({ text: p.text });
-    else if (p.type === "image" && typeof p.url === "string" && /^https:\/\//.test(p.url)) {
-      const r = await fetchImpl(p.url);
+    else if (p.type === "image" && typeof p.url === "string" && allowedImageUrl(p.url)) {
+      let r: Response;
+      try { r = await fetchImpl(p.url, { signal: AbortSignal.timeout(10000) }); } catch (_) { continue; }
       if (!r.ok) continue;
-      out.push({ inlineData: { mimeType: (r.headers.get("content-type") || "image/jpeg").split(";")[0], data: bytesToB64(new Uint8Array(await r.arrayBuffer())) } });
+      const declared = Number(r.headers.get("content-length")) || 0;
+      if (declared > MAX_IMAGE_BYTES) continue;
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      if (bytes.length > MAX_IMAGE_BYTES) continue;
+      out.push({ inlineData: { mimeType: (r.headers.get("content-type") || "image/jpeg").split(";")[0], data: bytesToB64(bytes) } });
     }
   }
   return out;

@@ -61,7 +61,7 @@ Deno.test("text: turns map to Gemini roles, images attach to first user turn", a
   let seen: unknown;
   const gemini = (a: { contents: unknown }) => { seen = a.contents; return Promise.resolve({ text: "x", model: "m", usage: { in: 0, out: 0, thinking: 0 } }); };
   const fetchImpl = () => Promise.resolve(new Response(new Uint8Array([1]), { headers: { "content-type": "image/png" } }));
-  await handleGenerateText(post({ kind: "chat", system: "s", turns: [{ role: "user", text: "a" }, { role: "assistant", text: "b" }, { role: "user", text: "c" }], images: ["https://img/1.jpg"], maxTokens: 10, stream: false }), { db: db(), user, gemini: gemini as G, fetchImpl: fetchImpl as G });
+  await handleGenerateText(post({ kind: "chat", system: "s", turns: [{ role: "user", text: "a" }, { role: "assistant", text: "b" }, { role: "user", text: "c" }], images: ["https://scontent.fna.fbcdn.net/1.jpg"], maxTokens: 10, stream: false }), { db: db(), user, gemini: gemini as G, fetchImpl: fetchImpl as G });
   const c = seen as Array<{ role: string; parts: unknown[] }>;
   assertEquals(c.map((x) => x.role), ["user", "model", "user"]);
   assertEquals(c[0].parts.length, 2);

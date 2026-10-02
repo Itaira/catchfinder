@@ -35,6 +35,8 @@ Stripe ──► functions/v1/stripe-webhook ──► profiles.tier / subscript
 - `POST /functions/v1/create-checkout` → `{ url }` (Stripe Checkout, $4.99/month, no trial, reuses the Stripe customer when known). `POST /functions/v1/portal` → `{ url }` (404 without a customer).
 - Headers: `Authorization: Bearer <access token>`, `apikey: <anon key>`. Errors: 401 sign in, 402 subscription inactive, 429 fair-use, 5xx "having trouble", else the server message.
 - Tier rule: `profiles.tier = 'pro'` **and** `subscription_status ∈ {active, past_due}`; written only by the webhook.
+- Webhook rules: `checkout.session.completed` links the Stripe ids and grants Pro only when `payment_status = "paid"` (delayed payment methods wait for the subscription events — keep Checkout **card-only** unless you want that window); `customer.subscription.*` own the status; a `created` event may replace the subscription id, but `updated`/`deleted` for an older subscription than the one on file are ignored (re-subscribe safety); `invoice.payment_failed` only moves `active → past_due` and never touches the tier; event ids are recorded for idempotency and released again if applying throws, so Stripe's retry gets a real attempt. **Pin the webhook endpoint's API version** when creating it (the handler reads `subscription.current_period_end` and `invoice.subscription` at the top level, pre-2025-03-31 shapes).
+- Proxy image fetches are limited to `*.fbcdn.net` / `*.facebook.com`, 6 MB per photo, 10 s timeout.
 
 ## Auth details
 
@@ -58,7 +60,7 @@ Stripe ──► functions/v1/stripe-webhook ──► profiles.tier / subscript
      ALLOWED_ORIGIN=chrome-extension://lpfijllnlbbgaelcillhechcgoclomhj PRO_DAILY_LISTINGS=5000 \
      CHECKOUT_SUCCESS_URL=https://catchfinder.app/thanks CHECKOUT_CANCEL_URL=https://catchfinder.app/cancel PORTAL_RETURN_URL=https://catchfinder.app/account
    supabase functions deploy generate-json generate-text account create-checkout portal
-   supabase functions deploy stripe-webhook --no-verify-jwt
+   supabase functions deploy stripe-webhook --no-verify-jwt   # also pinned in config.toml ([functions.stripe-webhook] verify_jwt = false)
    ```
    (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWKS` are injected by the platform.)
 6. Reload the extension, open the profile → **Sign in with Google** → **Upgrade to Pro** (Stripe test card `4242 4242 4242 4242`) → the badge flips to PRO within one 15-minute sync (or "Refresh status").

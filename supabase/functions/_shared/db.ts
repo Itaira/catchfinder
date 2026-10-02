@@ -32,6 +32,10 @@ export function supabaseDb(): WebhookDb & { raw: SupabaseClient<any, "public", "
       if (error.code === "23505") return false; // unique violation = duplicate delivery
       throw error;
     },
+    async forgetEvent(id) {
+      const { error } = await raw.from("stripe_events").delete().eq("id", id);
+      if (error) throw error;
+    },
     async findProfileByCustomer(c) {
       const { data, error } = await raw.from("profiles").select("*").eq("stripe_customer_id", c).maybeSingle();
       if (error) throw error;

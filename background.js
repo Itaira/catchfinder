@@ -942,6 +942,11 @@ async function callCloudText({ token, base, kind, system, turns, images, maxToke
     const s = line.trim();
     if (!s.startsWith("data:")) return;
     let d; try { d = JSON.parse(s.slice(5).trim()); } catch (_) { return; }
+    if (d.error) { // the proxy reports a provider failure mid-stream with HTTP 200
+      const message = (d.error && d.error.message) || "Catch Finder Cloud failed mid-reply.";
+      recordError({ provider: "cloud", model: "cloud", kind, status: 200, endpoint: "/generate-text (in-stream)", detail: message.slice(0, 300) });
+      throw Object.assign(new Error(message), { status: 502 });
+    }
     if (typeof d.text === "string" && d.text) { out.text += d.text; try { onDelta(d.text); } catch (_) { /* UI gone */ } }
     if (d.done) { out.sources = Array.isArray(d.sources) ? d.sources : []; out.model = d.model || ""; }
   };
@@ -1498,7 +1503,7 @@ async function signIn() {
   const url = CF_AUTH.authorizeUrl({ supabaseUrl: SUPABASE_URL, redirect, challenge });
   let returned;
   try { returned = await chrome.identity.launchWebAuthFlow({ url, interactive: true }); }
-  catch (e) { if (/cancel|closed/i.test(e.message || "")) return null; throw new Error("Sign-in failed: " + (e.message || e)); }
+  catch (e) { if (/cancel|closed|did not approve/i.test(e.message || "")) return null; throw new Error("Sign-in failed: " + (e.message || e)); }
   const parsed = CF_AUTH.parseRedirect(returned);
   if (parsed.cancelled) return null;
   if (parsed.error) throw new Error("Sign-in failed: " + parsed.error);
@@ -1524,11 +1529,12 @@ async function ensureFreshToken() {
       let res;
       try { res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: AUTH_HEADERS, body: JSON.stringify({ refresh_token: acc.refreshToken }) }); }
       catch (_) { return acc.token; } // network: keep what we have, let the request fail normally
-      if (!res.ok) {
+      if ([400, 401, 403].includes(res.status)) {
         // Session is gone: drop the tokens, keep the tier so the UI says "sign in again".
         await writeAccount({ token: "", refreshToken: "" });
         throw Object.assign(new Error("Your Pro session expired — sign in again."), { status: 401 });
       }
+      if (!res.ok) return acc.token; // rate-limited / 5xx: transient, keep what we have
       const d = await res.json();
       const next = await writeAccount({ token: d.access_token, refreshToken: d.refresh_token || acc.refreshToken, expiresAt: expiryMs(d) });
       return next.token;

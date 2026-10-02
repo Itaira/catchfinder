@@ -71,4 +71,7 @@ create trigger profiles_touch before update on public.profiles
 grant usage on schema public to authenticated, service_role;
 grant select on public.profiles, public.usage_daily to authenticated;
 grant all on public.profiles, public.usage_daily, public.stripe_events to service_role;
+-- security definer: only the service role (functions) may call it. Postgres
+-- grants EXECUTE to PUBLIC by default, which would expose it via PostgREST.
+revoke execute on function public.increment_usage(uuid, date, int, int, bigint, bigint) from public, anon, authenticated;
 grant execute on function public.increment_usage(uuid, date, int, int, bigint, bigint) to service_role;

@@ -13,6 +13,10 @@ q "select public.increment_usage('$UID1', current_date, 30, 1, 1000, 100)" >/dev
 OTHER=$(q "select gen_random_uuid()")
 [ "$(q "set role authenticated; set request.jwt.claim.sub='$OTHER'; set request.jwt.claims='{\"sub\":\"$OTHER\",\"role\":\"authenticated\"}'; select count(*) from public.profiles; reset role" | tail -1)" = "0" ] || { echo "FAIL rls: other user can see rows"; exit 1; }
 [ "$(q "set role authenticated; set request.jwt.claim.sub='$UID1'; set request.jwt.claims='{\"sub\":\"$UID1\",\"role\":\"authenticated\"}'; select count(*) from public.profiles; reset role" | tail -1)" = "1" ] || { echo "FAIL rls: owner cannot see own row"; exit 1; }
+for role in anon authenticated; do
+  [ "$(q "select has_function_privilege('$role', 'public.increment_usage(uuid,date,int,int,bigint,bigint)', 'execute')")" = "f" ] || { echo "FAIL $role can execute increment_usage"; exit 1; }
+done
+[ "$(q "select has_function_privilege('service_role', 'public.increment_usage(uuid,date,int,int,bigint,bigint)', 'execute')")" = "t" ] || { echo "FAIL service_role cannot execute increment_usage"; exit 1; }
 q "insert into public.stripe_events (id) values ('evt_1')" >/dev/null
 q "insert into public.stripe_events (id) values ('evt_1') on conflict do nothing" >/dev/null
 [ "$(q "select count(*) from public.stripe_events where id='evt_1'")" = "1" ] || { echo "FAIL stripe_events pk"; exit 1; }

@@ -61,6 +61,24 @@ function makeCtx(store, fetchImpl, identity) {
   checks["cloud json path = <SUPABASE_URL>/functions/v1/generate-json with apikey"] = /^https:\/\/[^/]+\.supabase\.co\/functions\/v1\/generate-json$/.test(reqs[0].url) && typeof reqs[0].init.headers.apikey === "string" && reqs[0].init.headers.apikey.length > 0;
   c = makeCtx({}, fetchOk, async () => undefined);
   checks["cancelled sign-in resolves null"] = (await c.signIn()) === null;
+  // ---- review fix pass ----
+  // #3: a transient refresh failure (503 / 429) must not wipe the session
+  for (const code of [503, 429]) {
+    store = { cf_account: { tier: "pro", token: "keep", refreshToken: "r", expiresAt: Date.now() - 1 } };
+    c = makeCtx(store, async (url, init) => url.includes("refresh_token") ? { ok: false, status: code, json: async () => ({}) } : fetchOk(url, init), async () => "");
+    checks[`refresh ${code} keeps the token`] = (await c.ensureFreshToken()) === "keep" && store.cf_account.token === "keep" && store.cf_account.refreshToken === "r";
+  }
+  // #8: Chrome's "did not approve" rejection is a cancel, not an error
+  c = makeCtx({}, fetchOk, async () => { throw new Error("The user did not approve access."); });
+  checks["popup closed ('did not approve') → null, no error"] = (await c.signIn()) === null;
+  // #2: in-stream error chunk from the proxy surfaces as the provider's message
+  store = { cf_account: { tier: "pro", token: "AT", refreshToken: "RT", expiresAt: Date.now() + 1e6 } };
+  c = makeCtx(store, async (url) => url.endsWith("/generate-text")
+    ? { ok: true, status: 200, body: null, text: async () => 'data: {"text":"Fair "}\n\ndata: {"error":{"message":"Gemini blocked the request (SAFETY)."}}\n\n' }
+    : fetchOk(url, {}), async () => "");
+  msg = "";
+  try { await c.generateText(await c.loadConfig(), { system: "s", turns: [{ role: "user", text: "q" }], images: [], kind: "chat", onDelta: () => {} }); } catch (e) { msg = e.message; }
+  checks["in-stream error chunk → thrown with Google's message"] = /SAFETY/.test(msg);
   let fail = 0; for (const [k, ok] of Object.entries(checks)) { console.log((ok ? "PASS " : "FAIL ") + k); if (!ok) fail++; }
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("FAIL threw:", e.message); process.exit(1); });

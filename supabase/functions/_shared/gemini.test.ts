@@ -39,7 +39,7 @@ Deno.test("generateText streams SSE deltas", async () => {
 });
 Deno.test("toGeminiParts inlines images as base64", async () => {
   const f = () => Promise.resolve(new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "image/jpeg" } }));
-  const parts = await toGeminiParts([{ type: "text", text: "t" }, { type: "image", url: "https://img/x.jpg" }], f as unknown as F);
+  const parts = await toGeminiParts([{ type: "text", text: "t" }, { type: "image", url: "https://scontent.fna.fbcdn.net/x.jpg" }], f as unknown as F);
   assertEquals(parts[0], { text: "t" });
   assertEquals(parts[1], { inlineData: { mimeType: "image/jpeg", data: "AQID" } });
 });
@@ -48,4 +48,17 @@ Deno.test("5xx retried with backoff then surfaced", async () => {
   const f = () => { n++; return err(503, "The model is overloaded."); };
   const e = await assertRejects(() => generateJson({ model: "m", system: "s", parts: [], schema: {}, maxTokens: 10, kind: "rank", backoffMs: 1 }, f as unknown as F), HttpError);
   assertEquals(e.status, 503); assertEquals(n, 3);
+});
+
+// ---- review fix pass (#9): image fetches are limited to Facebook CDN hosts and capped in size
+Deno.test("toGeminiParts ignores non-fbcdn hosts", async () => {
+  let fetched = 0;
+  const f = () => { fetched++; return Promise.resolve(new Response(new Uint8Array([1]), { headers: { "content-type": "image/png" } })); };
+  const parts = await toGeminiParts([{ type: "image", url: "https://evil.example/x.png" }, { type: "image", url: "https://scontent.fna.fbcdn.net/v/t1/photo.jpg" }], f as unknown as F);
+  assertEquals(fetched, 1); assertEquals(parts.length, 1);
+});
+Deno.test("toGeminiParts skips oversized images (content-length)", async () => {
+  const f = () => Promise.resolve(new Response(new Uint8Array([1]), { headers: { "content-type": "image/jpeg", "content-length": String(20 * 1024 * 1024) } }));
+  const parts = await toGeminiParts([{ type: "image", url: "https://scontent.fna.fbcdn.net/x.jpg" }], f as unknown as F);
+  assertEquals(parts.length, 0);
 });
