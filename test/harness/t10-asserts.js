@@ -34,6 +34,7 @@
   ok('sign out from profile → gate', gated());
 
   gate().querySelector('.cf-gate-signin').click(); await sleep(500);
+  ok('sign back in after profile sign-out → results view, not the profile', !shown(gate()) && !$('.cf-profile') && !!$('#cf-list .cf-empty'));
   const acc = (await chrome.storage.local.get('cf_account')).cf_account;
   await chrome.storage.local.set({ cf_account: { ...acc, token: '', refreshToken: '' } }); await sleep(300);
   ok('rejected refresh (token cleared) → gate without reload', gated());

@@ -508,7 +508,7 @@
     const rs = root.querySelector(".cf-profile-refresh");
     if (rs) rs.onclick = async (e) => { e.preventDefault(); const r = await call("accountSync"); setStatus(r.ok ? "Status refreshed." : r.error); };
     const so = root.querySelector(".cf-profile-signout");
-    if (so) so.onclick = async () => { await call("signOut"); await CF_TIERS.signOut(); showProfile(); };
+    if (so) so.onclick = async () => { await call("signOut"); await CF_TIERS.signOut(); if (!applyGate()) showProfile(); };
   }
 
   // Ask the background worker which provider is configured and whether it's
@@ -1491,9 +1491,12 @@
       // Mid-scan: leave the list and the Stop button alone; afterScan()
       // re-renders (or gates) once the scan settles.
       if (!scan) {
-        const wasGated = viewMode === "signin";
+        // Read the class, not viewMode: an async view (profile, history,
+        // chat) can finish behind the gate and overwrite viewMode.
+        const wasGated = panel.classList.contains("cf-gated");
         if (applyGate()) return;
         CF_TIERS.ads.unmountAll();
+        if (wasGated) setMode("results"); // signing in always lands on results
         if (wasGated || viewMode === "results") render();
         else if (viewMode === "chat" && chat) renderChatMessages();
         else if (viewMode === "profile") showProfile();
