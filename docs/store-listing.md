@@ -105,10 +105,11 @@ Support: itai.raviv1@gmail.com
 
 | Data type | Collected? | What |
 |---|---|---|
-| Personally identifiable information | Yes | Google account email and name, for sign-in and the subscription. |
+| Personally identifiable information | Yes | Google account email, name and profile photo URL, for sign-in, the account bar and the subscription. |
 | Authentication information | Yes | Session tokens for the Catch Finder account (stored locally). Free-plan API keys stay in local storage and go only to the provider they belong to. |
 | Website content | Yes | Text and photos of the Marketplace listings the user scans or inspects, sent to the AI provider to score them. On Pro they pass through our backend and are not stored. |
-| Health, financial and payment, personal communications, location, web history, user activity | No | Payment details are collected by Paddle on its own checkout, never by the extension. |
+| Personal communications | Yes | The questions the user types into a listing chat. They go to the AI provider (through our backend on Pro) to answer them, and aren't stored on our servers. |
+| Health, financial and payment, location, web history, user activity | No | Payment details are collected by Paddle on its own checkout, never by the extension. |
 
 **Certifications** (tick all three):
 

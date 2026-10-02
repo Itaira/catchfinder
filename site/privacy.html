@@ -6,9 +6,6 @@
   <title>Privacy Policy — Catch Finder</title>
   <meta name="description" content="How Catch Finder collects, uses and protects your data." />
   <link rel="icon" href="logo.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -41,6 +38,7 @@
           <tr><td>Google account email, name and profile photo</td><td>When you sign in (every plan requires sign-in)</td><td>Our database (Supabase, AWS eu-west-1, Ireland)</td><td>To identify your account and show it in the extension</td></tr>
           <tr><td>Plan and subscription status (Free or Pro, active, renewal date) and Paddle customer and subscription IDs</td><td>When you subscribe, renew or cancel</td><td>Our database</td><td>To turn Pro features on and off</td></tr>
           <tr><td>Daily usage counts: listings scored, requests and AI tokens used</td><td>When you use Pro</td><td>Our database</td><td>To apply the fair-use limit and keep the service running</td></tr>
+          <tr><td>IP address, browser type and request times (technical logs)</td><td>When you sign in, call our servers or visit this website</td><td>Supabase (sign-in sessions and server logs) and Vercel (website request logs)</td><td>To keep sign-in secure, prevent abuse and fix problems. Kept only as long as these providers retain their logs.</td></tr>
         </tbody>
       </table>
 
@@ -49,9 +47,9 @@
 
       <h2>How listing content is processed</h2>
       <h3>Free plan</h3>
-      <p>When you scan, inspect photos or chat, the listing's title, price and description, links to its photos and your chat messages go directly from your browser to the AI provider you chose, using your own key: Google Gemini, Anthropic Claude, or Chrome's built-in on-device model (which never leaves your computer). They don't pass through our servers. Each provider handles that data under its own terms; on Google's free Gemini tier, Google may use prompts to improve its models.</p>
+      <p>When you scan, inspect photos or chat, the listing's title, price and description, its photos (or links to them) and your chat messages go directly from your browser to the AI provider you chose, using your own key: Google Gemini, Anthropic Claude, or Chrome's built-in on-device model (which never leaves your computer). They don't pass through our servers. Each provider handles that data under its own terms; on Google's free Gemini tier, Google may use prompts to improve its models.</p>
       <h3>Pro plan</h3>
-      <p>The same content passes through our servers (EU) to Google's paid Gemini API so we can provide the AI for you. We don't store listing content, photos or chat messages; our servers keep only the usage counts above. Google's paid API terms don't allow using that data to train its models.</p>
+      <p>The same content passes through our servers (Supabase Edge Functions) to Google's paid Gemini API so we can provide the AI for you. We don't store listing content, photos or chat messages; our servers keep only the usage counts above. Google's paid API terms don't allow using that data to train its models.</p>
 
       <h2>Payments</h2>
       <p>Pro is sold by Paddle, our merchant of record. Paddle collects and processes your payment details, billing address and tax information under its own privacy policy. We never see your card number. We receive your Paddle customer and subscription IDs and the subscription status.</p>
@@ -67,14 +65,14 @@
       <ul>
         <li><strong>We don't sell your personal data</strong>, and we don't use it or share it for personalized advertising.</li>
         <li>On the Free plan, the extension shows small, labeled ads and may show affiliate links. They're chosen from the listing you're looking at, not from a profile of you, and no personal data is shared with advertisers. When you buy through an affiliate link we may earn a commission.</li>
-        <li>We may use aggregated, anonymized statistics (for example, typical asking prices in a category) internally to improve Catch Finder. These can't identify you.</li>
+        <li>We may use aggregated, anonymized statistics (for example, how many listings are scored per day) internally to improve Catch Finder. These can't identify you.</li>
         <li>If Catch Finder is ever sold or merged, account data may transfer to the new owner only with your explicit prior consent.</li>
         <li>We may disclose data when the law requires it, or to protect against fraud and abuse.</li>
       </ul>
 
       <h2>Service providers</h2>
       <ul>
-        <li><strong>Supabase</strong>: database, sign-in and server functions (AWS eu-west-1, Ireland).</li>
+        <li><strong>Supabase</strong>: database and sign-in (AWS eu-west-1, Ireland) and server functions (run in the region nearest you).</li>
         <li><strong>Google</strong>: sign-in, and the Gemini API for Pro (and for Free if you choose it with your own key).</li>
         <li><strong>Anthropic</strong>: only if you choose Claude with your own key on the Free plan.</li>
         <li><strong>Paddle</strong>: payments, invoices and tax, as merchant of record.</li>
