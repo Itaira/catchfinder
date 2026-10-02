@@ -24,9 +24,9 @@ export async function accountPayload(db: DbClient, userId: string, cap: number) 
 // custom_data so every resulting webhook can be tied back to this account.
 export async function createCheckoutUrl(
   paddle: PaddleClient, db: DbClient, user: User, profile: Profile | null,
-  cfg: { priceId: string; checkoutUrl: string }
+  cfg: { priceId: string }
 ): Promise<string> {
-  if (!cfg.priceId || !cfg.checkoutUrl) throw new HttpError(500, "Billing is not configured.");
+  if (!cfg.priceId) throw new HttpError(500, "Billing is not configured.");
   if (!user.email) throw new HttpError(400, "Your account has no email address.");
   if (isProActive(profile)) throw new HttpError(409, "You're already on Pro.");
   let customerId = profile?.paddle_customer_id || "";
@@ -34,7 +34,7 @@ export async function createCheckoutUrl(
     customerId = await findOrCreateCustomer(paddle, user.email);
     await db.updateProfile(user.userId, { paddle_customer_id: customerId });
   }
-  return createTransactionUrl(paddle, { priceId: cfg.priceId, customerId, userId: user.userId, checkoutUrl: cfg.checkoutUrl });
+  return createTransactionUrl(paddle, { priceId: cfg.priceId, customerId, userId: user.userId });
 }
 
 export async function portalUrl(paddle: PaddleClient, profile: Profile | null): Promise<string> {

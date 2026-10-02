@@ -30,7 +30,7 @@ function fakePaddle(routes: Record<string, (body: unknown) => Record<string, unk
   return { client, calls };
 }
 const user = { userId: "u1", email: "a@b.c" };
-const cfg = { priceId: "pri_1", checkoutUrl: "https://site/checkout.html" };
+const cfg = { priceId: "pri_1" };
 const txn = () => ({ data: { id: "txn_1", checkout: { url: "https://site/checkout.html?_ptxn=txn_1" } } });
 
 Deno.test("accountPayload for active pro", async () => {
@@ -45,8 +45,8 @@ Deno.test("checkout: known customer → transaction for that customer, user id i
   const url = await createCheckoutUrl(client, fakeDb(known), user, known, cfg);
   assertEquals(url, "https://site/checkout.html?_ptxn=txn_1");
   assertEquals(calls.map((c) => c.method + " " + c.path), ["POST /transactions"]);
-  const body = calls[0].body as { customer_id: string; custom_data: { user_id: string }; items: Array<{ price_id: string }> };
-  assertEquals([body.customer_id, body.custom_data.user_id, body.items[0].price_id], ["ctm_known", "u1", "pri_1"]);
+  const body = calls[0].body as { customer_id: string; custom_data: { user_id: string }; items: Array<{ price_id: string }>; checkout?: unknown };
+  assertEquals([body.customer_id, body.custom_data.user_id, body.items[0].price_id, body.checkout], ["ctm_known", "u1", "pri_1", undefined]);
 });
 Deno.test("checkout: no customer yet → find-or-create by email and link it to the profile", async () => {
   const { client, calls } = fakePaddle({
@@ -64,10 +64,9 @@ Deno.test("checkout: already pro → 409, no Paddle call", async () => {
   const e = await assertRejects(() => createCheckoutUrl(client, fakeDb(pro), user, pro, cfg), HttpError);
   assertEquals([e.status, calls.length], [409, 0]);
 });
-Deno.test("checkout: missing config → 500; missing email → 400", async () => {
+Deno.test("checkout: missing price config → 500; missing email → 400", async () => {
   const { client } = fakePaddle({});
-  assertEquals((await assertRejects(() => createCheckoutUrl(client, fakeDb(base), user, base, { priceId: "", checkoutUrl: "x" }), HttpError)).status, 500);
-  assertEquals((await assertRejects(() => createCheckoutUrl(client, fakeDb(base), user, base, { priceId: "p", checkoutUrl: "" }), HttpError)).status, 500);
+  assertEquals((await assertRejects(() => createCheckoutUrl(client, fakeDb(base), user, base, { priceId: "" }), HttpError)).status, 500);
   assertEquals((await assertRejects(() => createCheckoutUrl(client, fakeDb(base), { userId: "u1", email: "" }, base, cfg), HttpError)).status, 400);
 });
 Deno.test("portal: no customer → 404; with customer → overview url for that customer + subscription", async () => {

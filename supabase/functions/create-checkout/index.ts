@@ -11,8 +11,7 @@ Deno.serve(async (req) => {
     const user = await requireUser(req);
     const db = supabaseDb();
     const url = await createCheckoutUrl(paddleClient(), db, user, await db.getProfile(user.userId), {
-      priceId: Deno.env.get("PADDLE_PRICE_ID") ?? "",
-      checkoutUrl: Deno.env.get("PADDLE_CHECKOUT_URL") ?? ""
+      priceId: Deno.env.get("PADDLE_PRICE_ID") ?? ""
     });
     return new Response(JSON.stringify({ url }), { headers: { "content-type": "application/json", ...corsHeaders() } });
   } catch (e) { return errorResponse(e, corsHeaders()); }

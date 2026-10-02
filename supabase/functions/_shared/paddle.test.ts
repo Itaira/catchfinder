@@ -90,17 +90,18 @@ Deno.test("findOrCreateCustomer: creates when none found", async () => {
   assertEquals(calls[1].body, { email: "a@b.c" });
 });
 
-Deno.test("createTransactionUrl: posts price, customer, user id, checkout url → returns checkout url", async () => {
+// The checkout page comes from the account's Default payment link (Paddle >
+// Checkout > Checkout configuration). A per-transaction `checkout.url`
+// override needs a fully approved domain, so we never send one.
+Deno.test("createTransactionUrl: posts price, customer, user id (no checkout override) → returns checkout url", async () => {
   const { f, calls } = fakeFetch({ "POST /transactions": () => ({ status: 201, json: { data: { id: "txn_1", checkout: { url: "https://site/checkout.html?_ptxn=txn_1" } } } }) });
-  const url = await createTransactionUrl(paddleClient({ apiKey: "k", env: "sandbox", fetchImpl: f }), {
-    priceId: "pri_1", customerId: "ctm_1", userId: "u1", checkoutUrl: "https://site/checkout.html"
-  });
+  const url = await createTransactionUrl(paddleClient({ apiKey: "k", env: "sandbox", fetchImpl: f }), { priceId: "pri_1", customerId: "ctm_1", userId: "u1" });
   assertEquals(url, "https://site/checkout.html?_ptxn=txn_1");
-  assertEquals(calls[0].body, { items: [{ price_id: "pri_1", quantity: 1 }], customer_id: "ctm_1", custom_data: { user_id: "u1" }, collection_mode: "automatic", checkout: { url: "https://site/checkout.html" } });
+  assertEquals(calls[0].body, { items: [{ price_id: "pri_1", quantity: 1 }], customer_id: "ctm_1", custom_data: { user_id: "u1" }, collection_mode: "automatic" });
 });
 Deno.test("createTransactionUrl: missing checkout url in response → 502", async () => {
   const { f } = fakeFetch({ "POST /transactions": () => ({ status: 201, json: { data: { id: "txn_1", checkout: { url: null } } } }) });
-  const e = await assertRejects(() => createTransactionUrl(paddleClient({ apiKey: "k", env: "sandbox", fetchImpl: f }), { priceId: "p", customerId: "c", userId: "u", checkoutUrl: "" }), HttpError);
+  const e = await assertRejects(() => createTransactionUrl(paddleClient({ apiKey: "k", env: "sandbox", fetchImpl: f }), { priceId: "p", customerId: "c", userId: "u" }), HttpError);
   assertEquals(e.status, 502);
 });
 

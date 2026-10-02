@@ -48,23 +48,24 @@ export async function findOrCreateCustomer(paddle: PaddleClient, email: string):
   return id;
 }
 
-// A transaction for the Pro price; `checkout.url` is our hosted page with
-// `?_ptxn=<txn>` appended, where Paddle.js opens the overlay checkout.
-// custom_data.user_id is copied onto the subscription Paddle creates, so the
-// webhook can always tie events back to the Supabase user.
+// A transaction for the Pro price. Paddle returns `checkout.url` = the
+// account's Default payment link (our hosted checkout page) + `?_ptxn=<txn>`,
+// where Paddle.js opens the overlay. We don't override the URL per
+// transaction: that requires a fully approved domain, the default link
+// doesn't. custom_data.user_id is copied onto the subscription Paddle
+// creates, so the webhook can always tie events back to the Supabase user.
 export async function createTransactionUrl(
   paddle: PaddleClient,
-  a: { priceId: string; customerId: string; userId: string; checkoutUrl: string }
+  a: { priceId: string; customerId: string; userId: string }
 ): Promise<string> {
   const res = await paddle.post("/transactions", {
     items: [{ price_id: a.priceId, quantity: 1 }],
     customer_id: a.customerId,
     custom_data: { user_id: a.userId },
-    collection_mode: "automatic",
-    checkout: { url: a.checkoutUrl }
+    collection_mode: "automatic"
   });
   const url = ((res.data as { checkout?: { url?: string | null } })?.checkout?.url) || "";
-  if (!/^https:\/\//.test(url)) throw new HttpError(502, "Billing provider did not return a checkout link.");
+  if (!/^https:\/\//.test(url)) throw new HttpError(502, "Billing provider did not return a checkout link (is the Default payment link set in Paddle?).");
   return url;
 }
 
