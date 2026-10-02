@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const HTTP_PORT = 8766, CDP_PORT = 9333;
-const STATES = ["results", "catch", "chat", "pro", "signin"];
+const STATES = ["results", "list", "catch", "chat", "pro", "signin"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const server = spawn("python3", ["-m", "http.server", String(HTTP_PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });

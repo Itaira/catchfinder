@@ -3,35 +3,172 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Catch Finder</title>
-  <meta name="description" content="A Chrome extension that ranks Facebook Marketplace listings by deal quality with AI." />
+  <title>Catch Finder — the real deals in your Marketplace search</title>
+  <meta name="description" content="A Chrome extension that ranks every listing in a Facebook Marketplace search by how good a deal it is, checks the photos for flaws, and answers your questions about any listing." />
   <link rel="icon" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="logo" href="index.html"><img src="logo.png" alt="" />Catch Finder</a>
+      <nav class="nav" aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a class="btn btn-ghost btn-small" href="#pricing">Get Catch Finder</a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <div class="head"><img src="logo.png" alt="" /><span>Catch Finder</span></div>
-    <h1>Find the real deals on Facebook Marketplace</h1>
-    <p>Catch Finder is a Chrome extension that scans a Marketplace search, ranks every listing by deal quality with AI, flags the catches, checks photos for flaws, and answers questions about any listing.</p>
-    <div class="card">
-      <div style="color:var(--cf-text);font-weight:600;margin-bottom:6px">Free</div>
-      <ul>
-        <li>Bring your own free Gemini API key</li>
-        <li>Up to 250 listings scored per day</li>
-        <li>Photo inspection and listing chat</li>
-      </ul>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow">A Chrome extension for Facebook Marketplace</p>
+          <h1>The real deals in your search, <em>first.</em></h1>
+          <p class="lede">Catch Finder reads every listing in a Marketplace search, compares each asking price with what the item costs new, and puts the genuine bargains on top, with a one-line reason for every score.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#pricing" id="install">Get Catch Finder, free</a>
+            <a class="link-arrow" href="#how">See how it works →</a>
+          </div>
+          <p class="soon">Coming soon to the Chrome Web Store.</p>
+          <ul class="facts">
+            <li>Free plan</li>
+            <li>No credit card</li>
+            <li>Hebrew and English listings</li>
+          </ul>
+        </div>
+        <div class="shot"><img src="img/panel-results.png" alt="The Catch Finder panel listing a Marketplace search ranked by deal score: a ₪450 city bike scored 93 with its new price of ₪1,400." width="800" height="1600" /></div>
+      </div>
+    </section>
+
+    <div class="numbers">
+      <div class="wrap">
+        <div><b>150</b><span>listings ranked in a single scan on the Free plan</span></div>
+        <div><b>6</b><span>photos checked for flaws on every listing you inspect</span></div>
+        <div><b>250</b><span>listings a day free. Pro raises it to 5,000.</span></div>
+      </div>
     </div>
-    <div class="card">
-      <div class="price">$4.99 <small>/ month</small></div>
-      <div style="color:var(--cf-text);font-weight:600;margin:6px 0">Pro</div>
-      <ul>
-        <li>Sign in with Google, no API key to set up</li>
-        <li>No ads, no daily cap</li>
-        <li>Sharper models for ranking, photos and chat</li>
-        <li>Cancel anytime from your account</li>
-      </ul>
-    </div>
+
+    <section class="how" id="how">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>From a wall of listings to a short list.</h2>
+          <p>Three steps, all inside the Marketplace tab you already have open.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-text">
+            <div class="step-num">01</div>
+            <h3>Scan any search</h3>
+            <p>Search Marketplace the way you normally do, open the Catch Finder panel and press Scan. It scrolls the results for you and reads every listing.</p>
+            <p>Placeholder prices like ₪1 are skipped, and it remembers what you've already seen, so the next scan only scores what's new.</p>
+          </div>
+          <div class="shot"><img src="img/panel-list.png" alt="Ranked results further down the list: a film camera, a smartphone and an espresso machine with their scores and prices new." loading="lazy" width="800" height="1600" /></div>
+        </div>
+
+        <div class="step flip">
+          <div class="step-text">
+            <div class="step-num">02</div>
+            <h3>Check the photos</h3>
+            <p>Inspect photos opens the listing's full gallery and looks for what sellers leave out: rust, scratches, missing parts, wear.</p>
+            <p>You get a condition grade, the flaws it found and a recommendation, before you send a single message.</p>
+          </div>
+          <div class="shot pos-mid"><img src="img/panel-catch.png" alt="A photo inspection: real catch, condition good, three flaws listed and a recommendation." loading="lazy" width="800" height="1600" /></div>
+        </div>
+
+        <div class="step">
+          <div class="step-text">
+            <div class="step-num">03</div>
+            <h3>Ask before you message</h3>
+            <p>Chat about one listing: what to ask the seller, whether the price is fair, known problems with that model, what to offer.</p>
+            <p>It already knows the title, price, description and photos, so you don't have to explain anything.</p>
+          </div>
+          <div class="shot"><img src="img/panel-chat.png" alt="A chat about a city bike suggesting questions for the seller and an opening offer." loading="lazy" width="800" height="1600" /></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing" id="pricing">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Start free. Upgrade when you're hooked.</h2>
+          <p>Both plans include ranking, photo inspection and listing chat.</p>
+        </div>
+        <table class="compare">
+          <thead>
+            <tr>
+              <th scope="col"></th>
+              <th scope="col"><span class="plan-name">Free</span><span class="plan-price"><b>$0</b></span></th>
+              <th scope="col" class="col-pro"><span class="plan-name">Pro</span><span class="plan-price"><b>$4.99</b> / month</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Listings scored per day</th><td>250</td><td class="pro col-pro">5,000<span class="note">fair use</span></td></tr>
+            <tr><th scope="row">AI</th><td>Your own free Gemini key<span class="note">or Claude, or Chrome's on-device model</span></td><td class="pro col-pro">Included, nothing to set up</td></tr>
+            <tr><th scope="row">Photo inspection and chat</th><td>Included</td><td class="pro col-pro">Included, with stronger models</td></tr>
+            <tr><th scope="row">Ads</th><td>Small and clearly labeled</td><td class="pro col-pro">None</td></tr>
+            <tr><th scope="row">Billing</th><td>—</td><td class="pro col-pro">Monthly. Cancel anytime; full refund within 14 days.</td></tr>
+          </tbody>
+        </table>
+        <p class="after">Sign in with Google to use either plan. Upgrade from the account menu inside the extension. Pro is sold through Paddle, our merchant of record, which handles payment and tax.</p>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Questions</h2>
+          <p>Anything else: <a href="mailto:itai.raviv1@gmail.com">itai.raviv1@gmail.com</a></p>
+        </div>
+        <div>
+          <details>
+            <summary>Does it buy things or message sellers for me?</summary>
+            <p>No. Catch Finder only reads the search page you're on and the listings you choose to inspect. It never posts, messages or acts on your account.</p>
+          </details>
+          <details>
+            <summary>Is my Facebook account safe?</summary>
+            <p>It reads the Marketplace page inside your own browser, the same way you do when you scroll. It never asks for your Facebook password and sends nothing to Facebook. Use it for your own shopping, within Facebook's terms.</p>
+          </details>
+          <details>
+            <summary>What data leaves my browser?</summary>
+            <p>On Free, listing text and photos go from your browser straight to the AI provider you picked, with your own key. On Pro they pass through our servers in the EU to Google's Gemini API and aren't stored. Your account is your Google email and name. The <a href="privacy.html">Privacy Policy</a> has the details.</p>
+          </details>
+          <details>
+            <summary>How accurate are the scores?</summary>
+            <p>They're estimates from an AI model comparing the asking price with typical new and used prices. Read a high score as "worth a closer look", not a guarantee. That's what photo inspection and the chat are for.</p>
+          </details>
+          <details>
+            <summary>How do I cancel Pro?</summary>
+            <p>Anytime, from Manage subscription in the extension. You keep Pro until the end of the period you paid for, and any charge can be refunded in full within 14 days. See the <a href="refund.html">Refund Policy</a>.</p>
+          </details>
+          <details>
+            <summary>Which countries and languages work?</summary>
+            <p>Any Marketplace region. Catch Finder reads listings in English and Hebrew and prices in any currency.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
-  <footer>Catch Finder</footer>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div>
+        <a class="logo" href="index.html"><img src="logo.png" alt="" />Catch Finder</a>
+        <p>Catch Finder is not affiliated with, endorsed by or sponsored by Meta Platforms or Facebook.</p>
+        <p>© 2026 Catch Finder</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="refund.html">Refunds</a>
+        <a href="mailto:itai.raviv1@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

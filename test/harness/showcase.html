@@ -33,12 +33,13 @@
 </div>
 <div id="grid"></div>
 <script>
-// ?state=results|catch|chat|pro|signin  ·  ?panelOnly=1 hides the caption (site images).
+// ?state=results|list|catch|chat|pro|signin  ·  ?panelOnly=1 hides the caption (site images).
 const params = new URLSearchParams(location.search);
 const STATE = params.get("state") || "results";
 if (params.has("panelOnly")) document.body.classList.add("panel-only");
 const CAPTIONS = {
   results: ["Every listing, <em>ranked</em> by how good a deal it is", "Scan a Marketplace search and see the catches first, with the reason and the price new."],
+  list:    ["Every listing, <em>ranked</em> by how good a deal it is", "Scan a Marketplace search and see the catches first, with the reason and the price new."],
   catch:   ["Check the photos <em>before</em> you message", "Deep inspect reads the listing's photos and lists the flaws it finds."],
   chat:    ["Ask anything about a listing", "What to ask the seller, a fair offer, known issues with the model."],
   pro:     ["Pro: no key, no ads, <em>no daily cap</em>", "Sign in with Google and upgrade for $4.99 a month. Cancel anytime."],
@@ -143,7 +144,12 @@ async function run() {
     $("#cf-account .cf-acc-profile").click();
     await until(() => $(".cf-profile"));
   }
-  $("#cf-list").scrollTop = 0;
+  const list = $("#cf-list");
+  list.scrollTop = 0;
+  if (STATE === "list") { // further down the ranking: cards 4–6
+    const cards = list.querySelectorAll(".cf-card");
+    if (cards[3]) list.scrollTop = cards[3].offsetTop - list.offsetTop - 8;
+  }
   document.body.dataset.ready = "1";
 }
 run();
