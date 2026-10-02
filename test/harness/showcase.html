@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Catch Finder showcase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/overlay.css">
+<style>
+  /* Store-style screenshot: caption column on the left, the real panel on the right. */
+  html, body { margin: 0; height: 100%; background: #0c0d10; overflow: hidden; }
+  .caption { position: fixed; inset: 0 400px 0 0; display: flex; flex-direction: column; justify-content: center; padding: 0 84px 0 92px; color: #f4f5f7; font-family: "Geist", system-ui, sans-serif; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: #a0a6b0; margin-bottom: 38px; letter-spacing: 0.01em; }
+  .brand img { width: 26px; height: 26px; }
+  h1 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 64px; line-height: 1.02; letter-spacing: -0.01em; margin: 0 0 22px; max-width: 640px; }
+  h1 em { font-style: italic; color: #b8b3ff; margin-right: 0.12em; }
+  p.sub { font-size: 19px; line-height: 1.5; color: #a0a6b0; margin: 0; max-width: 520px; }
+  .rule { width: 56px; height: 2px; background: #7c74ff; margin-bottom: 30px; }
+  /* The fake Marketplace grid the content script scrapes; off-screen but rendered (innerText needs layout). */
+  #grid { position: absolute; left: -5000px; top: 0; width: 700px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  #grid a { display: block; color: #000; }
+  #grid img { width: 100%; height: 120px; object-fit: cover; }
+  body.panel-only .caption { display: none; }
+</style>
+</head>
+<body>
+<div class="caption">
+  <div class="brand"><img src="/icons/icon48.png" alt="">Catch Finder</div>
+  <div class="rule"></div>
+  <h1 id="cap-h"></h1>
+  <p class="sub" id="cap-p"></p>
+</div>
+<div id="grid"></div>
+<script>
+// ?state=results|catch|chat|pro|signin  ·  ?panelOnly=1 hides the caption (site images).
+const params = new URLSearchParams(location.search);
+const STATE = params.get("state") || "results";
+if (params.has("panelOnly")) document.body.classList.add("panel-only");
+const CAPTIONS = {
+  results: ["Every listing, <em>ranked</em> by how good a deal it is", "Scan a Marketplace search and see the catches first, with the reason and the price new."],
+  catch:   ["Check the photos <em>before</em> you message", "Deep inspect reads the listing's photos and lists the flaws it finds."],
+  chat:    ["Ask anything about a listing", "What to ask the seller, a fair offer, known issues with the model."],
+  pro:     ["Pro: no key, no ads, <em>no daily cap</em>", "Sign in with Google and upgrade for $4.99 a month. Cancel anytime."],
+  signin:  ["Free to start", "Sign in with Google, add your own free Gemini key, and scan up to 250 listings a day."]
+};
+document.getElementById("cap-h").innerHTML = CAPTIONS[STATE][0];
+document.getElementById("cap-p").textContent = CAPTIONS[STATE][1];
+
+// 12 made-up listings (CC0 photos, see site/img/CREDITS.md).
+const L = [
+  ["bike", "City bike, 21 speeds, red", "₪450", "Tel Aviv", 93, "Great deal", "Good", "Under a third of the new price; frame and tyres look solid.", true, "₪1,400"],
+  ["sofa", "Lounge sofa set, 3 pieces", "₪900", "Ramat Gan", 89, "Great deal", "Good", "Full set for about a fifth of retail; light wear on the arms.", true, "₪4,200"],
+  ["guitar", "Acoustic guitar, solid spruce top", "₪380", "Holon", 85, "Great deal", "Good", "Solid-top guitars rarely go this low; budget for new strings.", true, "₪1,100"],
+  ["camera", "Twin-lens film camera with case", "₪720", "Tel Aviv", 74, "Good deal", "Good", "Below typical collector prices; ask whether the shutter was serviced.", false, "₪1,600"],
+  ["phone", "Smartphone 128GB, unlocked", "₪1,350", "Herzliya", 68, "Good deal", "Like new", "About half of new; check battery health before buying.", false, "₪2,900"],
+  ["espresso", "Espresso machine with steam wand", "₪600", "Givatayim", 64, "Good deal", "Used", "60% below new; descaling history unknown.", false, "₪1,500"],
+  ["armchair", "Vintage armchair, yellow brocade", "₪650", "Jaffa", 58, "Fair", "Good", "Fair for a period piece; the upholstery looks intact.", false, "?"],
+  ["headphones", "Over-ear headphones, wired", "₪220", "Tel Aviv", 55, "Fair", "Used", "Reasonable, but ear pads usually need replacing at this age.", false, "₪590"],
+  ["typewriter", "Vintage typewriter, working", "₪350", "Bat Yam", 44, "Fair", "Used", "Priced as a collector item; mostly decorative value.", false, "?"],
+  ["lamp", "Copper floor lamp", "₪480", "Tel Aviv", 39, "Overpriced", "Like new", "Only about 30% below new for a common design.", false, "₪690"],
+  ["stereo", "Stereo system with turntable", "₪800", "Rishon LeZion", 31, "Overpriced", "Used", "Close to new price for a dated all-in-one unit.", false, "₪900"],
+  ["kayak", "Sit-on-top kayak with paddle", "₪2,300", "Netanya", 22, "Overpriced", "Good", "Almost the new price; no discount for the scuffs.", false, "₪2,400"]
+];
+const BY_TITLE = Object.fromEntries(L.map((r) => [r[1], r]));
+const grid = document.getElementById("grid");
+L.forEach((r, i) => {
+  const a = document.createElement("a");
+  a.href = "/marketplace/item/" + (510000 + i) + "/";
+  a.innerHTML = `<img src="/site/img/thumbs/${r[0]}.jpg" alt=""><div>${r[2]}</div><div>${r[1]}</div><div>${r[3]}</div>`;
+  grid.appendChild(a);
+});
+
+// chrome.* stub (same shape as index.html), with realistic rank/inspect/chat replies.
+const store = { cf_maxListings: 25, cf_skipPlaceholder: true };
+if (STATE !== "signin") store.cf_account = { tier: "pro", email: "ada@example.com", name: "Ada", token: "t", refreshToken: "r", expiresAt: Date.now() + 3600e3, updatedAt: 1, currentPeriodEnd: "2026-11-02T00:00:00Z" };
+const changed = [];
+window.chrome = {
+  runtime: {
+    id: "showcase", openOptionsPage() {}, getManifest: () => ({ version: "1.3.0" }),
+    onMessage: { addListener() {} },
+    sendMessage(msg, cb) { setTimeout(() => cb && cb({ ok: true }), 20); },
+    connect() {
+      const handlers = [];
+      const port = {
+        onMessage: { addListener(f) { handlers.push(f); } }, onDisconnect: { addListener() {} }, disconnect() {},
+        postMessage(msg) {
+          const emit = (m) => handlers.forEach((f) => f(m));
+          if (msg.cmd === "status") return setTimeout(() => emit({ type: "result", data: { ready: true, label: "Catch Finder Cloud" } }), 10);
+          if (msg.cmd === "rank") {
+            const out = msg.listings.map((l) => { const r = BY_TITLE[l.title] || []; return { ...l, score: r[4] || 50, verdict: r[5], condition: r[6], reason: r[7], is_catch: !!r[8], retail: r[9] }; });
+            setTimeout(() => emit({ type: "progress", done: out.length, total: out.length }), 200);
+            setTimeout(() => emit({ type: "result", data: { listings: out, partial: false, scored: out.length, total: out.length } }), 400);
+          }
+          if (msg.cmd === "inspect") {
+            setTimeout(() => emit({ type: "result", data: { is_catch: true, confidence: "high", condition_grade: "Good", photoCount: 5,
+              flaws: ["Light rust on the chain", "Small scuff on the rear fender", "Front tyre slightly worn"],
+              summary: "Frame straight, no cracks; drivetrain looks maintained.",
+              recommendation: "Worth pursuing: ask when the chain was last replaced." } }), 300);
+          }
+          if (msg.cmd === "chat") {
+            setTimeout(() => emit({ type: "progress", stage: "thinking" }), 50);
+            setTimeout(() => emit({ type: "result", data: { context: {}, sources: [], reply:
+              "At ₪450 this is already a strong price; similar 21-speed city bikes sell for ₪700–900 used.\n\n" +
+              "Before you go, ask the seller:\n- When were the chain and brake pads last replaced?\n- Any rust on the frame joints or rims?\n- Can you test-ride it on the street?\n\n" +
+              "**Offer tip:** open at ₪400 and settle around ₪420–430 if the chain needs replacing." } }), 400);
+          }
+        }
+      };
+      return port;
+    }
+  },
+  storage: { local: {
+    async get(k) { const keys = Array.isArray(k) ? k : (typeof k === "string" ? [k] : Object.keys(k)); const o = {}; for (const key of keys) if (key in store) o[key] = store[key]; return o; },
+    async set(o) { const ch = {}; for (const k in o) ch[k] = { oldValue: store[k], newValue: o[k] }; Object.assign(store, o); changed.forEach((f) => f(ch, "local")); },
+    async remove(k) { const ch = {}; for (const key of [].concat(k)) { ch[key] = { oldValue: store[key] }; delete store[key]; } changed.forEach((f) => f(ch, "local")); }
+  }, onChanged: { addListener(f) { changed.push(f); } } }
+};
+window.scrollTo = () => {}; // keep the off-screen grid from moving the page
+
+// Drive the panel into the requested state, then mark the page ready.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, tries = 80) { for (let i = 0; i < tries; i++) { if (fn()) return true; await sleep(100); } return false; }
+async function run() {
+  const $ = (s) => document.querySelector(s);
+  await until(() => $(".cf-panel.cf-open"));
+  if (STATE === "signin") { document.body.dataset.ready = "1"; return; }
+  await until(() => $("#cf-scan") && !$("#cf-scan").disabled);
+  $("#cf-scan").click();
+  await until(() => /Done/.test(($("#cf-status") || {}).textContent || ""), 200);
+  if (STATE === "catch") {
+    document.querySelector(".cf-card .cf-inspect").click();
+    await until(() => $(".cf-inspect-card"));
+  }
+  if (STATE === "chat") {
+    document.querySelector(".cf-card .cf-chat-btn").click();
+    await until(() => $(".cf-chat-input"));
+    $(".cf-chat-input").value = "What should I ask the seller, and what's a fair offer?";
+    $(".cf-chat-send").click();
+    await until(() => document.querySelectorAll(".cf-msg-ai").length > 0);
+  }
+  if (STATE === "pro") {
+    $("#cf-account .cf-acc-profile").click();
+    await until(() => $(".cf-profile"));
+  }
+  $("#cf-list").scrollTop = 0;
+  document.body.dataset.ready = "1";
+}
+run();
+</script>
+<script src="/tiers.js"></script>
+<script src="/content.js"></script>
+</body>
+</html>
