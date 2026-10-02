@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>opt stub</title></head><body>
+<script>
+const store={}; const L=[];
+window.chrome={ runtime:{ getManifest:()=>({version:"1.2.0",version_name:"1.2.0 dev"}), sendMessage:(m,cb)=>{ const r={availability:"unsupported"}; if(cb) cb(r); return Promise.resolve(r); }, openOptionsPage(){} },
+  storage:{ local:{ async get(k){ const keys=Array.isArray(k)?k:(typeof k==="string"?[k]:Object.keys(k)); const o={}; for(const key of keys) if(key in store) o[key]=store[key]; return o; },
+    async set(o){ const ch={}; for(const k in o) ch[k]={newValue:o[k]}; Object.assign(store,o); L.forEach(f=>f(ch,"local")); },
+    async remove(k){ const ch={}; for(const key of [].concat(k)){ ch[key]={}; delete store[key]; } L.forEach(f=>f(ch,"local")); } }, onChanged:{ addListener:(f)=>L.push(f) } } };
+fetch('/options.html',{cache:'reload'}).then(r=>r.text()).then(html=>{
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const srcs=[...doc.querySelectorAll('script[src]')].map(s=>s.getAttribute('src'));
+  document.head.append(...doc.head.querySelectorAll('style'));
+  document.body.append(...doc.body.childNodes);
+  // execute scripts in order
+  const run=async()=>{ for(const src of srcs){ const code=await fetch('/'+src,{cache:'reload'}).then(r=>r.text()); const el=document.createElement('script'); el.textContent=code; document.body.appendChild(el); } window.__ready=true; };
+  run();
+});
+</script></body></html>
