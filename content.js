@@ -7,10 +7,11 @@
   window.__catchFinderLoaded = true;
 
   const MAX_SCROLLS = 40;
-  const MAX_LISTINGS = 250; // hard ceiling ("All" in the Max picker)
+  const MAX_LISTINGS = CF_TIERS.MAX_LISTINGS; // hard ceiling ("All" in the Max picker)
   const SCROLL_PAUSE = 1500;
-  const MAX_CHOICES = [25, 50, 100, 150, MAX_LISTINGS];
-  const DEFAULT_MAX = 50;
+  const DEFAULT_MAX = CF_TIERS.DEFAULT_MAX;
+  // Picker choices depend on tier (Free stops at 150).
+  const maxChoices = () => (CF_TIERS.isPro() ? CF_TIERS.MAX_CHOICES_PRO : CF_TIERS.MAX_CHOICES_FREE);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -199,6 +200,7 @@
     external: (w) => svg('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>', w),
     image: (w) => svg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>', w),
     clock: (w) => svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', w),
+    person: (w) => svg('<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>', w),
     gauge: (w) => svg('<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/>', w),
     trash: (w) => svg('<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M6 6v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6"/>', w),
     back: (w) => svg('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', w),
@@ -257,8 +259,7 @@
           <label class="cf-check"><input type="checkbox" id="cf-only-new"/> Only new
             <a id="cf-reset-seen" class="cf-reset" title="Forget listings scanned for this search">reset</a></label>
           <label class="cf-max" title="How many listings to score per scan">Max
-            <select id="cf-max">${MAX_CHOICES.map((n) =>
-              `<option value="${n}">${n === MAX_LISTINGS ? "All" : n}</option>`).join("")}</select>
+            <select id="cf-max"></select>
           </label>
         </div>
         <button id="cf-scan" class="cf-scan">Scan this search</button>
@@ -273,6 +274,7 @@
       </div>
       <div class="cf-status" id="cf-status">Open a Marketplace search, then Scan.</div>
       <div class="cf-list" id="cf-list"></div>
+      <div class="cf-account" id="cf-account"></div>
     `;
     document.body.appendChild(panel);
 
@@ -293,7 +295,7 @@
       viewMode === "history" ? render() : showHistory();
     panel.querySelector("#cf-usage").onclick = () =>
       viewMode === "usage" ? render() : showUsage();
-    scanBtn.onclick = () => (scan ? abortScan() : onScan());
+    setLimitReached(false);
     sortSel.onchange = render;
     catchesOnly.onchange = render;
     skipPlaceholderEl.onchange = () =>
@@ -321,6 +323,7 @@
   }
 
   function togglePanel(show) {
+    if (show && accountEl) refreshQuotaUI();
     panel.classList.toggle("cf-open", show);
     panel.__tab.classList.toggle("cf-tab-hidden", show);
   }
@@ -328,6 +331,107 @@
   function setStatus(text, busy) {
     statusEl.textContent = text;
     statusEl.classList.toggle("cf-busy", !!busy);
+  }
+
+  // ---- Account bar (bottom strip) ------------------------------------------
+  // Low-key by design: surface background, 11–12 px text, the PRO badge is the
+  // only accent. Always visible, including chat mode.
+  let accountEl;
+  async function renderAccountBar() {
+    accountEl = accountEl || panel.querySelector("#cf-account");
+    const acc = CF_TIERS.account();
+    const q = await CF_TIERS.quota.state();
+    const initial = (acc.name || acc.email || "").trim().charAt(0).toUpperCase();
+    const avatar = acc.avatar
+      ? `<img class="cf-acc-avatar" src="${esc(acc.avatar)}" alt="" />`
+      : initial
+        ? `<span class="cf-acc-avatar cf-acc-initial">${esc(initial)}</span>`
+        : `<span class="cf-acc-avatar">${icons.person(12)}</span>`;
+    const name = acc.email ? esc(acc.name || acc.email) : "Sign in";
+    const badge = `<span class="cf-acc-badge ${q.pro ? "cf-acc-pro" : ""}">${q.pro ? "PRO" : "FREE"}</span>`;
+    const pct = q.pro ? 0 : Math.min(100, Math.round((q.used / q.limit) * 100));
+    const quotaChip = q.pro
+      ? `<span class="cf-acc-quota" title="Pro: no daily limit">Unlimited</span>`
+      : `<span class="cf-acc-quota ${pct >= 100 ? "cf-q-over" : pct >= 80 ? "cf-q-warn" : ""}" title="Listings scored today (free tier)">
+           ${q.used}<span class="cf-acc-of">/${q.limit}</span><i style="width:${pct}%"></i></span>`;
+    accountEl.innerHTML = `
+      <button class="cf-acc-profile" title="Account">${avatar}<span class="cf-acc-name">${name}</span>${badge}</button>
+      ${quotaChip}
+      <button class="cf-icon cf-acc-gear" title="Settings">${icons.gear(14)}</button>`;
+    accountEl.querySelector(".cf-acc-profile").onclick = openProfile;
+    accountEl.querySelector(".cf-acc-gear").onclick = () => chrome.runtime.openOptionsPage();
+  }
+  // ---- Profile view ---------------------------------------------------------
+  let profileReturn = null; // { mode, scrollTop, status, listing? }
+  function openProfile() {
+    if (viewMode === "profile") return;
+    profileReturn = {
+      mode: viewMode, scrollTop: listEl.scrollTop, status: statusEl.textContent,
+      listing: viewMode === "chat" && chat ? chat.listing : null // setMode() nulls `chat`
+    };
+    showProfile();
+  }
+  function closeProfile() {
+    const back = profileReturn || { mode: "results", scrollTop: 0, status: "" };
+    profileReturn = null;
+    if (back.mode === "history") showHistory();
+    else if (back.mode === "usage") showUsage();
+    else if (back.mode === "chat" && back.listing) openChat(back.listing);
+    else { render(); listEl.scrollTop = back.scrollTop; if (back.status) setStatus(back.status); }
+  }
+  async function showProfile() {
+    setMode("profile");
+    setStatus("Account");
+    listEl.innerHTML = "";
+    const acc = CF_TIERS.account();
+    const q = await CF_TIERS.quota.state();
+    if (viewMode !== "profile") return;
+    const root = el("div", "cf-profile");
+    const signedIn = !!acc.email;
+    const resetAt = new Date(); resetAt.setHours(24, 0, 0, 0);
+    root.innerHTML = `
+      <div class="cf-chat-head">
+        <button class="cf-icon cf-profile-back" title="Back">${icons.back()}</button>
+        <div class="cf-chat-info"><div class="cf-chat-title">Account</div></div>
+      </div>
+      ${signedIn ? `
+        <div class="cf-profile-card">
+          <div class="cf-profile-id">
+            ${acc.avatar ? `<img class="cf-profile-avatar" src="${esc(acc.avatar)}" alt="" />` : `<span class="cf-profile-avatar cf-acc-initial">${esc((acc.name || acc.email).charAt(0).toUpperCase())}</span>`}
+            <div><div class="cf-profile-name">${esc(acc.name || acc.email)}</div><div class="cf-profile-email">${esc(acc.email)}</div></div>
+            <span class="cf-acc-badge ${q.pro ? "cf-acc-pro" : ""}">${q.pro ? "PRO" : "FREE"}</span>
+          </div>
+          ${q.pro
+            ? `<button class="cf-profile-btn" disabled title="Available once billing is live">Manage subscription</button>`
+            : acc.sessionExpired
+              ? `<div class="cf-profile-note cf-profile-expired">Your Pro session expired — sign in again to continue.</div>
+                 <button class="cf-profile-btn cf-profile-primary cf-profile-signin">Sign in with Google</button>`
+              : `<button class="cf-profile-btn cf-profile-primary" disabled title="Available once billing is live">Upgrade to Pro — coming soon</button>`}
+          <button class="cf-profile-btn cf-profile-signout">Sign out</button>
+        </div>`
+      : `
+        <div class="cf-profile-card">
+          <div class="cf-profile-pitch-title">Catch Finder Pro</div>
+          <ul class="cf-profile-pitch">
+            <li>No API key to set up — sign in with Google</li>
+            <li>No ads</li>
+            <li>No daily cap</li>
+            <li>Sharper models for ranking, photos and chat</li>
+          </ul>
+          <button class="cf-profile-btn cf-profile-primary cf-profile-signin">Sign in with Google</button>
+          <div class="cf-profile-note">Pro is coming soon — you'll be able to sign in here.</div>
+        </div>`}
+      ${q.pro ? "" : `
+        <div class="cf-profile-card">
+          <div class="cf-profile-kv"><span>Scored today</span><b>${q.used} / ${q.limit}</b></div>
+          <div class="cf-profile-kv"><span>Resets</span><b>${esc(resetAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))} (midnight)</b></div>
+        </div>`}`;
+    listEl.appendChild(root);
+    root.querySelector(".cf-profile-back").onclick = closeProfile;
+    const si = root.querySelector(".cf-profile-signin");
+    if (si) si.onclick = () => setStatus("Pro is coming soon — sign-in isn't live yet.");
+    const so = root.querySelector(".cf-profile-signout");
+    if (so) so.onclick = async () => { await CF_TIERS.signOut(); showProfile(); };
   }
 
   // Ask the background worker which provider is configured and whether it's
@@ -354,7 +458,14 @@
     settings.cf_intent = intent;
     chrome.storage.local.set({ cf_intent: intent });
 
-    const limit = Number(maxEl.value) || DEFAULT_MAX;
+    const q = await CF_TIERS.quota.state();
+    if (!q.pro && q.remaining <= 0) {
+      setStatus(`Daily limit reached — ${q.limit} listings scored today. Upgrade to Pro for unlimited scans.`);
+      setLimitReached(true);
+      return;
+    }
+    const wanted = Number(maxEl.value) || DEFAULT_MAX;
+    const limit = q.pro ? wanted : Math.min(wanted, q.remaining);
     scan = { aborted: false, job: null };
     setScanning(true);
     setMode("results");
@@ -385,6 +496,8 @@
 
       const scrapedCount = listings.length;
       const pool = listings.filter(eligible).slice(0, limit);
+      // Free cap note rides along on every progress tick so it stays visible.
+      const capNote = !q.pro && wanted > limit ? ` · ${q.remaining} left today` : "";
       // Remember everything seen this scan so "Only new" works next time.
       await saveSeen(key, listings.map((l) => l.id));
 
@@ -402,7 +515,7 @@
       setStatus(
         `Scoring ${pool.length} listing${pool.length === 1 ? "" : "s"}` +
           (skipped ? ` (skipped ${skipped})` : "") +
-          ` with ${providerLabel}…`,
+          ` with ${providerLabel}…${capNote}`,
         true
       );
       scan.job = runJob(
@@ -411,11 +524,14 @@
           intent,
           listings: pool
         },
-        (p) => setStatus(`Scoring listings… (${p.done}/${p.total})`, true)
+        (p) => setStatus(`Scoring listings… (${p.done}/${p.total})${capNote}`, true)
       );
       if (scan.aborted) scan.job.cancel(); // Stop was pressed between phases
       const res = await scan.job;
       ranked = res.listings;
+      // Count what was actually scored (partial/aborted scans count only that;
+      // a thrown error above never reaches this line, so it counts nothing).
+      await CF_TIERS.quota.use(res.scored); // afterScan() → refreshQuotaUI() redraws
 
       const catches = ranked.filter((r) => r.is_catch).length;
       if (res.partial) {
@@ -441,7 +557,7 @@
       setStatus("Error: " + e.message);
     } finally {
       scan = null;
-      setScanning(false);
+      afterScan();
     }
   }
 
@@ -461,6 +577,46 @@
     scanBtn.disabled = false;
     scanBtn.textContent = on ? "Stop" : "Scan this search";
     for (const c of [intentInput, skipPlaceholderEl, onlyNewEl, maxEl]) c.disabled = on;
+    // A finished scan restores the normal button unless the free cap is spent.
+    if (!on) setLimitReached(scanBtn.classList.contains("cf-limit"));
+  }
+  // Scan end: `scan` is nulled in onScan's finally before this runs.
+  function afterScan() { setScanning(false); refreshQuotaUI(); }
+
+  // Replaces the scan button with an upgrade CTA once the free cap is spent.
+  // The CTA re-checks the quota on click: if the local day rolled over while
+  // the tab stayed open, it scans instead of opening the profile.
+  function setLimitReached(on) {
+    scanBtn.classList.toggle("cf-limit", on);
+    scanBtn.disabled = false;
+    scanBtn.textContent = on ? "Daily limit reached — Upgrade to Pro" : "Scan this search";
+    scanBtn.onclick = on
+      ? async () => {
+          const q = await CF_TIERS.quota.state();
+          if (q.pro || q.remaining > 0) { setLimitReached(false); renderAccountBar(); return onScan(); }
+          openProfile();
+        }
+      : () => (scan ? abortScan() : onScan());
+  }
+
+  // Re-reads the quota and redraws the bar + scan button. Called on quota
+  // writes, tier changes, panel open and tab focus (day rollover has no
+  // storage event of its own). Never touches the button mid-scan.
+  async function refreshQuotaUI() {
+    await renderAccountBar();
+    if (scan) return;
+    const q = await CF_TIERS.quota.state();
+    setLimitReached(!q.pro && q.remaining <= 0);
+  }
+
+  // Options depend on tier; a stored value outside the allowed set snaps to
+  // the default (e.g. 250 saved while Pro, then the tier drops to Free).
+  function rebuildMaxPicker(stored) {
+    const choices = maxChoices();
+    const want = Number(stored != null ? stored : maxEl.value);
+    maxEl.innerHTML = choices.map((n) =>
+      `<option value="${n}">${n === MAX_LISTINGS ? "All" : n}</option>`).join("");
+    maxEl.value = String(choices.includes(want) ? want : DEFAULT_MAX);
   }
 
   function priceNum(p) {
@@ -741,9 +897,13 @@
           `<div class="cf-empty-icon">${icons.target(40)}</div><div class="cf-empty-text">No listings yet — hit <b>Scan this search</b> to rank the results.</div>`
         )
       );
+      CF_TIERS.ads.mountAd("prescan", listEl, { onCta: openProfile });
       return;
     }
-    for (const r of view) listEl.appendChild(renderCard(r));
+    view.forEach((r, i) => {
+      listEl.appendChild(renderCard(r));
+      if ((i + 1) % 5 === 0) CF_TIERS.ads.mountAd("results", listEl, { onCta: openProfile, listing: r });
+    });
   }
 
   function renderCard(r) {
@@ -799,6 +959,8 @@
     btn.onclick = () => deepInspect(r, btn, out);
     card.querySelector(".cf-chat-btn").onclick = () => openChat(r);
     if (r.inspect) renderInspectResult(out, r.inspect);
+    // Inline affiliate slot (house ads never render here — see tiers.js).
+    CF_TIERS.ads.mountAd("listing", card.querySelector(".cf-card-btns"), { listing: r });
     return card;
   }
 
@@ -1143,6 +1305,12 @@
       err.querySelector(".cf-chat-retry").onclick = () => requestReply();
       msgs.appendChild(err);
     }
+    // Two house slots at the bottom of the thread, inside the scroll area.
+    const adHost = el("div", "cf-chat-ads");
+    msgs.appendChild(adHost);
+    CF_TIERS.ads.mountAd("chat", adHost, { onCta: openProfile, listing: chat.listing });
+    CF_TIERS.ads.mountAd("chat", adHost, { onCta: openProfile, listing: chat.listing });
+    if (!adHost.childElementCount) adHost.remove();
     msgs.scrollTop = msgs.scrollHeight;
   }
 
@@ -1227,6 +1395,7 @@
   // ---- Init ----------------------------------------------------------------
 
   async function init() {
+    await CF_TIERS.load();
     buildPanel();
     const cfg = await chrome.storage.local.get([
       "cf_intent",
@@ -1237,8 +1406,23 @@
     if (cfg.cf_intent) intentInput.value = cfg.cf_intent;
     skipPlaceholderEl.checked = cfg.cf_skipPlaceholder !== false; // default on
     onlyNewEl.checked = !!cfg.cf_onlyNew; // default off
-    maxEl.value = String(MAX_CHOICES.includes(cfg.cf_maxListings) ? cfg.cf_maxListings : DEFAULT_MAX);
+    rebuildMaxPicker(cfg.cf_maxListings);
+    await refreshQuotaUI();
+    CF_TIERS.onChange(async () => {
+      rebuildMaxPicker();
+      // Mid-scan: leave the list and the Stop button alone; afterScan()
+      // re-renders with the new tier once the scan settles.
+      if (!scan) {
+        CF_TIERS.ads.unmountAll();
+        if (viewMode === "results") render();
+        else if (viewMode === "chat" && chat) renderChatMessages();
+        else if (viewMode === "profile") showProfile();
+      }
+      await refreshQuotaUI();
+    });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshQuotaUI(); });
     await loadChats(); // so cards can show thread indicators synchronously
+    render(); // empty state (+ prescan ad slot) before the first scan
     togglePanel(true);
   }
 
@@ -1246,6 +1430,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.cf_chats) chatsCache = changes.cf_chats.newValue || {};
+    if (changes.cf_scanQuota) refreshQuotaUI();
     if ((changes.cf_usage || changes.cf_usageCaps || changes.cf_errors) && viewMode === "usage") showUsage();
   });
 

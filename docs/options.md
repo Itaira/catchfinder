@@ -13,6 +13,17 @@ provider card uses the accent border + soft accent fill; inputs get the
 accent focus ring. `popup.html` carries the same tokens. Header = logo
 (`icons/icon48.png`) + title, no emoji.
 
+## Tier-aware bits
+
+- `tiers.js` is loaded before `options.js`. `applyTier()` runs at load and on
+  every tier change: Pro dims the provider picker (`.providers.dimmed`) and
+  shows the note "Pro uses Catch Finder Cloud…"; Free mounts the `settings`
+  ad slot (`#settings-ad`, house creative; its CTA reveals a "coming soon"
+  hint until the backend ships).
+- **Developer** card (`#devRow`) with a "Force Pro tier" checkbox, shown only
+  when the manifest's `version_name` contains `dev`; it writes/removes
+  `cf_devTier`. See [tiers-and-ads.md](tiers-and-ads.md).
+
 ## Provider picker
 
 Three radio cards at the top (`.provider`, selected state via `.selected`

@@ -54,8 +54,9 @@ obfuscated class names, but the item-link structure is stable.
     scraped ids, so a repeat scan only scores listings that appeared since. The
     **reset** link clears the seen set for the current search.
   - Both checkbox states persist (`cf_skipPlaceholder`, `cf_onlyNew`).
-- **Max listings per scan** (`#cf-max`, `MAX_CHOICES` = 25 / 50 / 100 / 150 /
-  All = `MAX_LISTINGS` 250; default 50, persisted as `cf_maxListings`). The
+- **Max listings per scan** (`#cf-max`; options depend on tier — Free 25 /
+  50 / 100 / 150, Pro adds All = `MAX_LISTINGS` 250; default **150**,
+  persisted as `cf_maxListings`, rebuilt by `rebuildMaxPicker()`). The
   limit counts **eligible** listings — the scan-time filters are evaluated
   while scrolling (`collectListings(onTick, { limit, eligible })`), so
   "Max 25" stops auto-scrolling as soon as 25 scorable listings are in view
@@ -63,6 +64,12 @@ obfuscated class names, but the item-link structure is stable.
   `Loading listings… (18/25)`. After scrolling the pool is
   `listings.filter(eligible).slice(0, limit)`; every scraped id is still
   recorded in `cf_seen`.
+- **Free daily cap.** Before scrolling, `onScan()` reads
+  `CF_TIERS.quota.state()`; at 0 remaining the scan button becomes the
+  "Daily limit reached — Upgrade to Pro" CTA, otherwise the limit is capped
+  to what's left and every progress tick says `· N left today`. After
+  scoring, `quota.use(res.scored)`. Account bar + profile view are described
+  in [tiers-and-ads.md](tiers-and-ads.md).
 - **Stop button.** `onScan()` keeps an in-flight `scan = { aborted, job }`
   and `setScanning(true)` turns the scan button into a red-tinted **Stop**
   (`.cf-scan.cf-stop`) and disables the inputs. `abortScan()` sets the flag
@@ -124,6 +131,7 @@ worker reads `cf_provider` / keys / models from `chrome.storage.local` itself
 |---|---|
 | `cf_intent`, `cf_skipPlaceholder`, `cf_onlyNew`, `cf_maxListings` | control state |
 | `cf_usageCaps` | user-entered daily request caps per model (usage tab, see [usage.md](usage.md)); `cf_usage` itself is written by the worker |
+| `cf_scanQuota`, `cf_account`, `cf_devTier` | owned by `tiers.js` — see [tiers-and-ads.md](tiers-and-ads.md) |
 | `cf_seen[searchKey]` | ids already scanned per search (cap 2000) |
 | `cf_history` | last 25 scans (`{ts, label, url, listings}`; listings carry `inspect` once deep-inspected) |
 | `cf_chats` | per-listing chat threads (`{ [id]: {messages, context, updatedAt} }`, cap 50) |

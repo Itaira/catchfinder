@@ -1,9 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Catch Finder — Marketplace Deal Ranker",
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "version_name": "1.2.0 dev",
   "description": "Scans your Facebook Marketplace search, ranks every listing by deal quality with AI (Gemini, Claude, or Chrome's built-in model), and inspects photos for flaws on the top catches.",
-  "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting", "tabs", "offscreen"],
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "activeTab",
+    "scripting",
+    "tabs",
+    "offscreen"
+  ],
   "host_permissions": [
     "https://*.facebook.com/*",
     "https://api.anthropic.com/*",
@@ -15,9 +23,16 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.facebook.com/marketplace/*"],
-      "js": ["content.js"],
-      "css": ["overlay.css"],
+      "matches": [
+        "https://www.facebook.com/marketplace/*"
+      ],
+      "js": [
+        "tiers.js",
+        "content.js"
+      ],
+      "css": [
+        "overlay.css"
+      ],
       "run_at": "document_idle"
     }
   ],
