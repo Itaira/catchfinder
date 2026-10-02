@@ -36,7 +36,7 @@ Gauge icon in the panel header (next to the history clock). Renders:
 - Header bar: today's Pacific date and a countdown to the reset
   (`usageResetIn()`), plus a link to the AI Studio dashboard.
 - One `.cf-usage-card` per model used today (sorted by requests): model,
-  provider, big request count, `N × 429` chip if any, token line (in / out /
+  provider (`Catch Finder Cloud` for Pro proxy calls), big request count, `N × 429` chip if any, token line (in / out /
   thinking — hidden for Nano), kind chips, and an inline **daily cap** input.
   Caps persist as `cf_usageCaps[model]`; with a cap the card gets a bar and
   turns amber (`.cf-u-warn`) at ≥ 80 % and red (`.cf-u-over`) at ≥ 100 %.

@@ -5,16 +5,21 @@
 // model ids) is read from chrome.storage.local directly — content.js only
 // sends the command + data.
 
-importScripts("nano-core.js");
+importScripts("nano-core.js", "auth-core.js");
 
 const CLAUDE_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
 // Verified against ai.google.dev/api/generate-content (Sep 2026): generateContent
 // is "legacy but fully supported"; key goes in the x-goog-api-key header.
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
-// Catch Finder Cloud (Pro): the same payloads go to our proxy, which holds
-// the provider keys. Overridable for local dev via cf_apiBase in storage.
-const CF_API_BASE = "https://api.catchfinder.app";
+// Catch Finder Cloud (Pro): the same payloads go to our Supabase Edge
+// Functions, which hold the provider keys. These two values are public by
+// design (the anon key only identifies the project). `cf_apiBase` in storage
+// overrides the functions base for local dev.
+const SUPABASE_URL = "https://zxegjyulrbgxnnremnvl.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4ZWdqeXVscmJneG5ucmVtbnZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NDgxMDEsImV4cCI6MjEwNjUyNDEwMX0.bI35sA69svDfVA_MV1uP2xPIuuvUg9Rumm1Rj3QCcGU";
+const AUTH_HEADERS = { "content-type": "application/json", apikey: SUPABASE_ANON_KEY };
+const ACCOUNT_ALARM = "cf-account-sync";
 
 // Larger batches amortize the (repeated) system prompt across fewer requests.
 const RANK_BATCH_SIZE = 30;
@@ -139,7 +144,7 @@ async function loadConfig() {
     geminiRankModel: stored.cf_geminiRankModel || DEFAULTS.cf_geminiRankModel,
     geminiInspectModel: stored.cf_geminiInspectModel || DEFAULTS.cf_geminiInspectModel,
     cloudToken: (stored.cf_account && stored.cf_account.token) || "",
-    apiBase: (stored.cf_apiBase || "").trim().replace(/\/+$/, "") || CF_API_BASE
+    apiBase: (stored.cf_apiBase || "").trim().replace(/\/+$/, "") || `${SUPABASE_URL}/functions/v1`
   };
 }
 
@@ -891,20 +896,23 @@ async function callNanoText({ system, turns, images }) {
 //   Authorization: Bearer <cf_account.token>. Images are sent as URLs.
 
 async function cloudRequest({ token, base, path, body, signal }) {
+  const bearer = (await ensureFreshToken()) || token;
   const res = await fetch(base + path, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: "Bearer " + token },
+    headers: { ...AUTH_HEADERS, authorization: "Bearer " + bearer },
     body: JSON.stringify(body),
     signal
   });
   if (res.ok) return res;
   let detail = "";
   try { detail = (await res.json())?.error?.message || ""; } catch (_) { /* ignore */ }
+  recordError({ provider: "cloud", model: "cloud", kind: body && body.kind, status: res.status, endpoint: path, detail: detail.slice(0, 300) });
+  if (res.status === 429) recordUsage({ provider: "cloud", model: "cloud", kind: body && body.kind, status: 429 });
   if (res.status === 401) {
     // Expired/invalid session: drop the token so the UI falls back to Free
     // and asks for a fresh sign-in instead of retrying forever.
     const { cf_account } = await chrome.storage.local.get("cf_account");
-    if (cf_account) await chrome.storage.local.set({ cf_account: { ...cf_account, token: "", updatedAt: Date.now() } });
+    if (cf_account) await chrome.storage.local.set({ cf_account: { ...cf_account, token: "", refreshToken: "", updatedAt: Date.now() } });
     throw Object.assign(new Error("Your Pro session expired — sign in again."), { status: 401 });
   }
   if (res.status === 402) throw Object.assign(new Error("Your Pro subscription is inactive. Open your profile to manage it."), { status: 402 });
@@ -914,7 +922,7 @@ async function cloudRequest({ token, base, path, body, signal }) {
 }
 
 async function callCloudJSON({ token, base, kind, system, parts, schema, maxTokens, signal }) {
-  const res = await cloudRequest({ token, base, path: "/v1/generate-json", body: { kind, system, parts, schema, maxTokens }, signal });
+  const res = await cloudRequest({ token, base, path: "/generate-json", body: { kind, system, parts, schema, maxTokens }, signal });
   const data = await res.json();
   if (!data || typeof data !== "object" || !("result" in data)) throw new Error("Catch Finder Cloud returned no result.");
   recordUsage({ provider: "cloud", model: data.model || "cloud", kind, usage: data.usage || null });
@@ -923,7 +931,7 @@ async function callCloudJSON({ token, base, kind, system, parts, schema, maxToke
 
 async function callCloudText({ token, base, kind, system, turns, images, maxTokens, onDelta }) {
   const stream = typeof onDelta === "function";
-  const res = await cloudRequest({ token, base, path: "/v1/generate-text", body: { kind, system, turns, images, maxTokens, stream } });
+  const res = await cloudRequest({ token, base, path: "/generate-text", body: { kind, system, turns, images, maxTokens, stream } });
   if (!stream) {
     const data = await res.json();
     recordUsage({ provider: "cloud", model: data.model || "cloud", kind, usage: data.usage || null });
@@ -934,6 +942,11 @@ async function callCloudText({ token, base, kind, system, turns, images, maxToke
     const s = line.trim();
     if (!s.startsWith("data:")) return;
     let d; try { d = JSON.parse(s.slice(5).trim()); } catch (_) { return; }
+    if (d.error) { // the proxy reports a provider failure mid-stream with HTTP 200
+      const message = (d.error && d.error.message) || "Catch Finder Cloud failed mid-reply.";
+      recordError({ provider: "cloud", model: "cloud", kind, status: 200, endpoint: "/generate-text (in-stream)", detail: message.slice(0, 300) });
+      throw Object.assign(new Error(message), { status: 502 });
+    }
     if (typeof d.text === "string" && d.text) { out.text += d.text; try { onDelta(d.text); } catch (_) { /* UI gone */ } }
     if (d.done) { out.sources = Array.isArray(d.sources) ? d.sources : []; out.model = d.model || ""; }
   };
@@ -1467,8 +1480,117 @@ chrome.runtime.onConnect.addListener((port) => {
 
 // One-shot messages (options page). Messages addressed to the offscreen
 // document pass through untouched.
+// ---- Account: sign-in (PKCE), refresh, sign-out, sync --------------------------
+// Talks to Supabase Auth (GoTrue) REST directly — no supabase-js in the worker.
+
+async function readAccount() {
+  const { cf_account } = await chrome.storage.local.get("cf_account");
+  return cf_account && typeof cf_account === "object" ? cf_account : null;
+}
+async function writeAccount(patch) {
+  const cur = (await readAccount()) || { tier: "free" };
+  const next = { ...cur, ...patch, updatedAt: Date.now() };
+  await chrome.storage.local.set({ cf_account: next });
+  return next;
+}
+const expiryMs = (d) => (d.expires_at ? d.expires_at * 1000 : Date.now() + (d.expires_in || 3600) * 1000);
+
+// Google sign-in through Supabase Auth with PKCE. → account | null (cancelled)
+async function signIn() {
+  const verifier = CF_AUTH.randomVerifier();
+  const challenge = await CF_AUTH.challengeFor(verifier);
+  const redirect = chrome.identity.getRedirectURL();
+  const url = CF_AUTH.authorizeUrl({ supabaseUrl: SUPABASE_URL, redirect, challenge });
+  let returned;
+  try { returned = await chrome.identity.launchWebAuthFlow({ url, interactive: true }); }
+  catch (e) { if (/cancel|closed|did not approve/i.test(e.message || "")) return null; throw new Error("Sign-in failed: " + (e.message || e)); }
+  const parsed = CF_AUTH.parseRedirect(returned);
+  if (parsed.cancelled) return null;
+  if (parsed.error) throw new Error("Sign-in failed: " + parsed.error);
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=pkce`, { method: "POST", headers: AUTH_HEADERS, body: JSON.stringify({ auth_code: parsed.code, code_verifier: verifier }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) throw new Error("Sign-in failed: " + (data.error_description || data.msg || data.error || `HTTP ${res.status}`));
+  const u = data.user || {}; const meta = u.user_metadata || {};
+  await writeAccount({
+    token: data.access_token, refreshToken: data.refresh_token || "", expiresAt: expiryMs(data),
+    email: u.email || "", name: meta.full_name || meta.name || "", avatar: meta.avatar_url || meta.picture || ""
+  });
+  return syncAccount();
+}
+
+// Refresh 5 min before expiry; one in-flight refresh shared by all callers.
+let refreshing = null;
+async function ensureFreshToken() {
+  const acc = await readAccount();
+  if (!acc || !acc.token) return "";
+  if (!CF_AUTH.needsRefresh(acc.expiresAt) || !acc.refreshToken) return acc.token;
+  if (!refreshing) {
+    refreshing = (async () => {
+      let res;
+      try { res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: AUTH_HEADERS, body: JSON.stringify({ refresh_token: acc.refreshToken }) }); }
+      catch (_) { return acc.token; } // network: keep what we have, let the request fail normally
+      if ([400, 401, 403].includes(res.status)) {
+        // Session is gone: drop the tokens, keep the tier so the UI says "sign in again".
+        await writeAccount({ token: "", refreshToken: "" });
+        throw Object.assign(new Error("Your Pro session expired — sign in again."), { status: 401 });
+      }
+      if (!res.ok) return acc.token; // rate-limited / 5xx: transient, keep what we have
+      const d = await res.json();
+      const next = await writeAccount({ token: d.access_token, refreshToken: d.refresh_token || acc.refreshToken, expiresAt: expiryMs(d) });
+      return next.token;
+    })().finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+async function signOut() {
+  const acc = await readAccount();
+  if (acc && acc.token) {
+    try { await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: "POST", headers: { ...AUTH_HEADERS, authorization: "Bearer " + acc.token } }); } catch (_) { /* best effort */ }
+  }
+  await chrome.storage.local.remove("cf_account");
+}
+
+// Pull tier/status from the backend (`account` function). → account
+async function syncAccount() {
+  const token = await ensureFreshToken();
+  if (!token) return readAccount();
+  const cfg = await loadConfig();
+  let res;
+  try { res = await fetch(`${cfg.apiBase}/account`, { headers: { ...AUTH_HEADERS, authorization: "Bearer " + token } }); }
+  catch (_) { return readAccount(); }
+  if (res.status === 401) { await writeAccount({ token: "", refreshToken: "" }); return readAccount(); }
+  if (!res.ok) return readAccount();
+  const a = await res.json();
+  return writeAccount({ tier: a.tier === "pro" ? "pro" : "free", subscriptionStatus: a.subscription_status || "", currentPeriodEnd: a.current_period_end || "", usageToday: a.usage_today || null });
+}
+
+// Checkout / portal: the function returns a URL; open it in a tab.
+async function openBillingPage(path) {
+  const token = await ensureFreshToken();
+  if (!token) throw new Error("Sign in first.");
+  const cfg = await loadConfig();
+  const res = await fetch(`${cfg.apiBase}/${path}`, { method: "POST", headers: { ...AUTH_HEADERS, authorization: "Bearer " + token } });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok || !d.url) throw new Error((d.error && d.error.message) || `Could not open billing (HTTP ${res.status}).`);
+  await chrome.tabs.create({ url: d.url });
+  return { ok: true };
+}
+
+// Periodic tier re-sync (catches Stripe changes without a fresh sign-in).
+// Guarded: the APIs exist in the real worker; test harnesses may stub fewer.
+const scheduleSync = () => chrome.alarms?.create(ACCOUNT_ALARM, { periodInMinutes: 15 });
+chrome.runtime.onInstalled?.addListener(scheduleSync);
+chrome.runtime.onStartup?.addListener(scheduleSync);
+chrome.alarms?.onAlarm?.addListener((a) => { if (a.name === ACCOUNT_ALARM) syncAccount().catch(() => {}); });
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || msg.target === "cf-offscreen") return false;
+  if (msg.cmd === "signIn") { signIn().then((a) => sendResponse({ ok: true, account: a }), (e) => sendResponse({ ok: false, error: e.message || String(e) })); return true; }
+  if (msg.cmd === "signOut") { signOut().then(() => sendResponse({ ok: true }), (e) => sendResponse({ ok: false, error: e.message || String(e) })); return true; }
+  if (msg.cmd === "accountSync") { syncAccount().then((a) => sendResponse({ ok: true, account: a }), (e) => sendResponse({ ok: false, error: e.message || String(e) })); return true; }
+  if (msg.cmd === "checkout") { openBillingPage("create-checkout").then(sendResponse, (e) => sendResponse({ ok: false, error: e.message || String(e) })); return true; }
+  if (msg.cmd === "portal") { openBillingPage("portal").then(sendResponse, (e) => sendResponse({ ok: false, error: e.message || String(e) })); return true; }
   if (msg.cmd === "nanoStatus") {
     nanoStatus().then(sendResponse, (e) => sendResponse({ availability: "unsupported", detail: e.message || String(e) }));
     return true;

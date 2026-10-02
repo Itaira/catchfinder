@@ -18,8 +18,8 @@ accent focus ring. `popup.html` carries the same tokens. Header = logo
 - `tiers.js` is loaded before `options.js`. `applyTier()` runs at load and on
   every tier change: Pro dims the provider picker (`.providers.dimmed`) and
   shows the note "Pro uses Catch Finder Cloud…"; Free mounts the `settings`
-  ad slot (`#settings-ad`, house creative; its CTA reveals a "coming soon"
-  hint until the backend ships).
+  ad slot (`#settings-ad`, house creative; its CTA reveals a short note —
+  the real upgrade flow lives in the panel's profile view).
 - **Developer** card (`#devRow`) with a "Force Pro tier" checkbox, shown only
   when the manifest's `version_name` contains `dev`; it writes/removes
   `cf_devTier`. See [tiers-and-ads.md](tiers-and-ads.md).

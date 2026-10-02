@@ -25,7 +25,11 @@ const CF_TIERS = (() => {
       name: typeof a.name === "string" ? a.name : "",
       avatar: typeof a.avatar === "string" ? a.avatar : "",
       token: typeof a.token === "string" ? a.token : "",
+      refreshToken: typeof a.refreshToken === "string" ? a.refreshToken : "",
       expiresAt: Number(a.expiresAt) || 0,
+      subscriptionStatus: typeof a.subscriptionStatus === "string" ? a.subscriptionStatus : "",
+      currentPeriodEnd: typeof a.currentPeriodEnd === "string" ? a.currentPeriodEnd : "",
+      usageToday: a.usageToday && typeof a.usageToday === "object" ? a.usageToday : null,
       updatedAt: Number(a.updatedAt) || 0
     };
   }

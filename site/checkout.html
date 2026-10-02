@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catch Finder Pro — Checkout</title>
+  <link rel="icon" href="logo.png" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+</head>
+<body>
+  <main>
+    <div class="head"><img src="logo.png" alt="" /><span>Catch Finder</span></div>
+    <h1>Upgrade to Pro</h1>
+    <div class="card"><div class="status" id="status"><span class="dot"></span><span>Opening secure checkout…</span></div></div>
+    <p>Payments are processed by Paddle, our merchant of record. Catch Finder never sees your card details.</p>
+  </main>
+  <footer>Catch Finder · <a href="index.html">Home</a></footer>
+  <script>
+    // Opened by the extension with ?_ptxn=<transaction id>; Paddle.js sees
+    // the param and opens the overlay checkout for that transaction.
+    const PADDLE_ENV = "sandbox";           // "production" once live
+    const PADDLE_CLIENT_TOKEN = "test_5b7f93d0dc51d84d695bde7642f"; // client-side token (public by design)
+
+    const statusEl = document.getElementById("status");
+    const show = (text, isError) => {
+      statusEl.innerHTML = "";
+      const s = document.createElement("span");
+      s.textContent = text;
+      if (isError) s.className = "err";
+      statusEl.appendChild(s);
+    };
+    const params = new URLSearchParams(location.search);
+    if (!params.get("_ptxn")) {
+      show("This page is opened from the Catch Finder extension. Open the extension's profile and choose Upgrade to Pro.", true);
+    } else if (typeof Paddle === "undefined") {
+      show("Couldn't load the payment form. Check your connection or ad blocker and reload.", true);
+    } else {
+      if (PADDLE_ENV === "sandbox") Paddle.Environment.set("sandbox");
+      Paddle.Initialize({
+        token: PADDLE_CLIENT_TOKEN,
+        checkout: { settings: { displayMode: "overlay", variant: "one-page", theme: "dark", successUrl: new URL("thanks.html", location.href).href } },
+        eventCallback(e) {
+          if (e.name === "checkout.loaded") show("Complete your purchase in the window above.");
+          if (e.name === "checkout.closed") show("Checkout closed. Reopen it from the extension whenever you're ready.");
+          if (e.name === "checkout.error") show("Something went wrong opening checkout. Try again from the extension.", true);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

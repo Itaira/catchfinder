@@ -1,0 +1,2 @@
+{ "event_id": "evt_sub_pause", "event_type": "subscription.paused", "occurred_at": "2026-10-10T09:00:00.000Z", "notification_id": "ntf_5",
+  "data": { "id": "sub_1", "status": "paused", "customer_id": "ctm_1", "custom_data": { "user_id": "u1" }, "current_billing_period": null } }

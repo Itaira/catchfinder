@@ -1,9 +1,10 @@
 # Tiers, free cap, ad slots, account bar
 
 Extension-side half of the Free/Pro product (spec:
-`superpowers/specs/2026-10-01-tiers-ads-account-design.md`). Everything here
-works without the backend: nobody can sign in yet, every user is Free, and
-the Pro paths are exercised through a developer flag.
+`superpowers/specs/2026-10-01-tiers-ads-account-design.md`). The backend half
+(Google sign-in, proxy, Paddle billing) is in [backend.md](backend.md); until the
+owner deploys it, the Pro paths can still be exercised through the developer
+flag.
 
 Code: `tiers.js` (shared module → global `CF_TIERS`), wiring in
 `content.js` / `options.js`, styles in `overlay.css` (sections "Ad slots",
@@ -93,12 +94,15 @@ on `cf_scanQuota` changes and on tier change.
 
 `openProfile()` snapshots the current view/scroll/status (and the chat's
 listing); `closeProfile()` returns to it (results restore scroll;
-history/usage re-open; chat re-opens the same thread). Signed out:
-Pro pitch + **Sign in with Google** (sets a "coming soon" status until the
-backend ships). Signed in: identity card with badge, **Upgrade to Pro —
-coming soon** (disabled) for Free or **Manage subscription** (disabled) for
-Pro, **Sign out**. Free users also see "Scored today N / 250" and the reset
-time.
+history/usage re-open; chat re-opens the same thread). Buttons send one-shot
+commands to the worker (`chrome.runtime.sendMessage({ cmd })`): signed out →
+**Sign in with Google** (`signIn`; a closed popup is silent, errors show in
+the status line); signed-in Free → **Upgrade to Pro — $4.99 / month**
+(`checkout`, opens Paddle checkout on catchfinder.vercel.app in a new tab) and "Already paid? Refresh status"
+(`accountSync`); Pro → **Manage subscription** (`portal`) and a "Renews
+<date>" line; **Sign out** (`signOut`). A Pro account whose session expired
+shows "sign in again" with the sign-in button. Free users also see "Scored
+today N / 250" and the reset time.
 
 ## Tests
 

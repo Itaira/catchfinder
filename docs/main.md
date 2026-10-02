@@ -10,9 +10,12 @@ no key) — and inspects photos for flaws on the listings you flag as catches.
 v1.2.0 (dev) — multi-provider, loadable as an unpacked extension, with the
 extension-side scaffolding for **Free / Pro tiers**: Free = bring-your-own
 Gemini key + house-ad slots + a 250-listings/day cap with a counter; Pro =
-sign in (not live yet), hosted keys via the `cloud` provider, no ads, no cap.
-See [tiers-and-ads.md](tiers-and-ads.md). The backend (auth, proxy, billing)
-and the Web Store launch are separate sub-projects. Provider is picked in Settings; new installs
+Google sign-in, our keys via the `cloud` provider (Supabase Edge Functions),
+no ads, no cap, $4.99/month through Paddle (merchant of record). See
+[tiers-and-ads.md](tiers-and-ads.md) and [backend.md](backend.md). The backend
+code is complete and locally tested; it goes live once the owner creates the
+Supabase/Google/Paddle resources listed in backend.md. Web Store launch is
+the remaining sub-project. Provider is picked in Settings; new installs
 default to **Gemini** (free key), existing installs with an Anthropic key stay
 on **Claude**. Two-tier scoring:
 
@@ -49,9 +52,12 @@ Bring-your-own-key + Gemini free tier covers the "free for users" goal.
 | File | Role |
 |------|------|
 | `manifest.json` | MV3 config (v1.2.0, `version_name` "1.2.0 dev" gates the developer tier toggle). Host perms for `*.facebook.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `*.fbcdn.net` (photo bytes for Gemini/Nano). `tabs` + `scripting` perms let the worker open/scrape/close item pages for the full photo set; `offscreen` hosts the on-device model. `icons` + `action.default_icon` point at `icons/icon{16,32,48,128}.png`. |
+| `supabase/` | Backend: migration (`profiles`, `usage_daily`, `webhook_events`), Edge Functions (`generate-json`, `generate-text`, `account`, `create-checkout`, `portal`, `paddle-webhook`) and their `_shared/` modules + Deno tests. See [backend.md](backend.md). |
+| `site/` | Static site on Vercel (https://catchfinder.vercel.app): landing page, `checkout.html` (Paddle.js overlay opened with `?_ptxn=`), `thanks.html`. See [backend.md](backend.md). |
+| `auth-core.js` | PKCE helpers for Google sign-in (`CF_AUTH`), loaded by the worker. |
 | `tiers.js` | Shared module (`CF_TIERS`) loaded before `content.js` and by the options page: account state / `isPro()`, free daily quota, ad-slot component with pluggable sources. See [tiers-and-ads.md](tiers-and-ads.md). |
 | `content.js` | Runs on Marketplace pages: auto-scroll, scrape, the side-panel overlay UI, the per-listing chat view, account bar + profile view. See [scraping-and-ui.md](scraping-and-ui.md), [chat.md](chat.md), [tiers-and-ads.md](tiers-and-ads.md). |
-| `background.js` | Service worker: reads provider config from storage, provider-agnostic `generateJSON()` (structured output, both scoring passes) and `generateText()` (multi-turn chat, streaming, grounding) → Claude / Gemini / Nano / Cloud (Pro proxy stub); `recordUsage()` ledger behind the usage tab. See [scoring.md](scoring.md), [chat.md](chat.md), [providers.md](providers.md) and [usage.md](usage.md). |
+| `background.js` | Service worker: reads provider config from storage, provider-agnostic `generateJSON()` (structured output, both scoring passes) and `generateText()` (multi-turn chat, streaming, grounding) → Claude / Gemini / Nano / Cloud (Pro proxy stub); `recordUsage()` ledger behind the usage tab; account commands (`signIn` / `signOut` / `accountSync` / `checkout` / `portal`) with PKCE sign-in and token refresh. See [scoring.md](scoring.md), [chat.md](chat.md), [providers.md](providers.md) and [usage.md](usage.md). |
 | `nano-core.js` | Chrome Prompt API (Gemini Nano) wrapper + tolerant JSON parser; shared by the worker and the offscreen document. |
 | `offscreen.html/js` | Offscreen document that hosts the `LanguageModel` session (the Prompt API isn't available in workers) and relays requests. |
 | `overlay.css` | Styles for the injected panel (all classes namespaced `cf-`). |
@@ -89,6 +95,7 @@ the fbcdn bytes itself (base64 inline data / `Blob`). Details in
 3. Go to a Facebook Marketplace **search results** page → open the 🎯 panel → **Scan this search**.
 4. Click **Deep inspect photos** on any catch for a vision flaw-check.
 5. Click **Chat** on any card to ask follow-up questions about that listing.
+6. **Pro:** account bar → **Sign in with Google** → **Upgrade to Pro**; no key needed afterwards.
 
 ## Token optimization
 
@@ -112,7 +119,7 @@ The scan-time filters (Skip free/₪1, Only new) also cut what gets scored.
   tokens / 429s per model (Pacific day, matching Google's quota reset) with
   user-entered daily caps and a 7-day history. Gemini has no quota API, so
   the worker counts every call itself (`cf_usage`). See [usage.md](usage.md).
-- **Tier state:** `cf_account` (tier, identity, proxy token), `cf_devTier`
+- **Tier state:** `cf_account` (tier, identity, access + refresh tokens, subscription status), `cf_devTier`
   (developer override), `cf_scanQuota` (free cap, local day), `cf_usageCaps`.
 - **Chat threads:** stored separately in `cf_chats` keyed by listing id (last
   50 threads), with the scraped listing context cached on the thread so later

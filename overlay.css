@@ -1255,3 +1255,7 @@ a.cf-open:hover { color: var(--cf-text); }
 .cf-profile-kv b { color: var(--cf-text); font-weight: 600; }
 
 .cf-profile-expired { color: #fca5a5; text-align: left; margin: 0 0 4px; }
+
+.cf-profile-btn.cf-busy { opacity: 0.6; cursor: progress; }
+.cf-profile-refresh { color: var(--cf-muted); }
+.cf-profile-refresh:hover { color: var(--cf-accent); }

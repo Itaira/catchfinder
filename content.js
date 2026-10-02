@@ -402,11 +402,13 @@
             <span class="cf-acc-badge ${q.pro ? "cf-acc-pro" : ""}">${q.pro ? "PRO" : "FREE"}</span>
           </div>
           ${q.pro
-            ? `<button class="cf-profile-btn" disabled title="Available once billing is live">Manage subscription</button>`
+            ? `<button class="cf-profile-btn cf-profile-manage">Manage subscription</button>
+               ${acc.currentPeriodEnd ? `<div class="cf-profile-note">Renews ${esc(new Date(acc.currentPeriodEnd).toLocaleDateString())}</div>` : ""}`
             : acc.sessionExpired
               ? `<div class="cf-profile-note cf-profile-expired">Your Pro session expired — sign in again to continue.</div>
                  <button class="cf-profile-btn cf-profile-primary cf-profile-signin">Sign in with Google</button>`
-              : `<button class="cf-profile-btn cf-profile-primary" disabled title="Available once billing is live">Upgrade to Pro — coming soon</button>`}
+              : `<button class="cf-profile-btn cf-profile-primary cf-profile-upgrade">Upgrade to Pro — $4.99 / month</button>
+                 <div class="cf-profile-note"><a href="#" class="cf-profile-refresh">Already paid? Refresh status</a></div>`}
           <button class="cf-profile-btn cf-profile-signout">Sign out</button>
         </div>`
       : `
@@ -419,7 +421,7 @@
             <li>Sharper models for ranking, photos and chat</li>
           </ul>
           <button class="cf-profile-btn cf-profile-primary cf-profile-signin">Sign in with Google</button>
-          <div class="cf-profile-note">Pro is coming soon — you'll be able to sign in here.</div>
+          <div class="cf-profile-note">Pro is $4.99 / month. Cancel anytime.</div>
         </div>`}
       ${q.pro ? "" : `
         <div class="cf-profile-card">
@@ -428,10 +430,32 @@
         </div>`}`;
     listEl.appendChild(root);
     root.querySelector(".cf-profile-back").onclick = closeProfile;
+    // Account commands run in the worker (chrome.identity / fetch live there).
+    const call = (cmd) => new Promise((resolve) =>
+      chrome.runtime.sendMessage({ cmd }, (r) => resolve(r || { ok: false, error: "No response from the extension — refresh the page." })));
+    const busy = (btn, on) => { btn.disabled = on; btn.classList.toggle("cf-busy", on); };
     const si = root.querySelector(".cf-profile-signin");
-    if (si) si.onclick = () => setStatus("Pro is coming soon — sign-in isn't live yet.");
+    if (si) si.onclick = async () => {
+      busy(si, true); setStatus("Opening Google sign-in…", true);
+      const r = await call("signIn");
+      busy(si, false);
+      if (!r.ok) setStatus(r.error);
+      else if (!r.account) setStatus("Account"); // user closed the popup
+      else { setStatus(`Signed in as ${r.account.email}`); showProfile(); }
+    };
+    const up = root.querySelector(".cf-profile-upgrade");
+    if (up) up.onclick = async () => {
+      busy(up, true);
+      const r = await call("checkout");
+      busy(up, false);
+      setStatus(r.ok ? "Checkout opened in a new tab — come back here when you're done." : r.error);
+    };
+    const mg = root.querySelector(".cf-profile-manage");
+    if (mg) mg.onclick = async () => { busy(mg, true); const r = await call("portal"); busy(mg, false); if (!r.ok) setStatus(r.error); };
+    const rs = root.querySelector(".cf-profile-refresh");
+    if (rs) rs.onclick = async (e) => { e.preventDefault(); const r = await call("accountSync"); setStatus(r.ok ? "Status refreshed." : r.error); };
     const so = root.querySelector(".cf-profile-signout");
-    if (so) so.onclick = async () => { await CF_TIERS.signOut(); showProfile(); };
+    if (so) so.onclick = async () => { await call("signOut"); await CF_TIERS.signOut(); showProfile(); };
   }
 
   // Ask the background worker which provider is configured and whether it's
@@ -657,7 +681,7 @@
 
   const USAGE_TZ = "America/Los_Angeles";
   const USAGE_DASHBOARD = "https://aistudio.google.com/rate-limit";
-  const PROVIDER_NAMES = { gemini: "Gemini", claude: "Claude", nano: "Chrome built-in" };
+  const PROVIDER_NAMES = { gemini: "Gemini", claude: "Claude", nano: "Chrome built-in", cloud: "Catch Finder Cloud" };
 
   function usageDayKey(d = new Date()) {
     return new Intl.DateTimeFormat("en-CA", { timeZone: USAGE_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);

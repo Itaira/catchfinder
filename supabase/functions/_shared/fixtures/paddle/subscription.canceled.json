@@ -1,0 +1,2 @@
+{ "event_id": "evt_sub_can", "event_type": "subscription.canceled", "occurred_at": "2026-11-20T09:00:00.000Z", "notification_id": "ntf_4",
+  "data": { "id": "sub_1", "status": "canceled", "customer_id": "ctm_1", "custom_data": { "user_id": "u1" }, "current_billing_period": null } }

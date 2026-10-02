@@ -1,0 +1,3 @@
+{ "event_id": "evt_sub_pd", "event_type": "subscription.past_due", "occurred_at": "2026-11-02T10:05:00.000Z", "notification_id": "ntf_3",
+  "data": { "id": "sub_1", "status": "past_due", "customer_id": "ctm_1", "custom_data": { "user_id": "u1" },
+            "current_billing_period": { "starts_at": "2026-11-02T10:00:00.000Z", "ends_at": "2026-12-02T10:00:00.000Z" } } }
