@@ -184,17 +184,20 @@ supported) ones we use.
   with just the latest exchange and no photos, then fails with "conversation
   is too long — clear the chat or switch provider".
 
-## Catch Finder Cloud (`cloud`, Pro) — stub
+## Catch Finder Cloud (`cloud`, Pro)
 
 Selected by `resolveProvider()` whenever `cf_account.tier === "pro"` **and**
 a `token` is present (the user's own keys are ignored while Pro). Base URL
-`CF_API_BASE` (`https://api.catchfinder.app`), overridable via `cf_apiBase`
-for local dev. Contract the backend (sub-project 2) must implement:
+`${SUPABASE_URL}/functions/v1`, overridable via `cf_apiBase` for local dev.
+`cloudRequest()` refreshes the access token first (`ensureFreshToken()`),
+sends `apikey` + `Authorization: Bearer`, and logs failures to the usage tab.
+The server side lives in `supabase/functions/` — see [backend.md](backend.md).
+Contract:
 
-- `POST {base}/v1/generate-json` body `{ kind, system, parts, schema,
+- `POST {base}/generate-json` body `{ kind, system, parts, schema,
   maxTokens }` → `{ result, model?, usage? }` (`result` is the parsed object
   matching `schema`).
-- `POST {base}/v1/generate-text` body `{ kind, system, turns, images,
+- `POST {base}/generate-text` body `{ kind, system, turns, images,
   maxTokens, stream }`; `stream=false` → `{ text, sources, model, usage? }`;
   `stream=true` → SSE `data: {"text": "..."}` chunks then
   `data: {"done": true, "sources": [...], "model": "..."}`.
