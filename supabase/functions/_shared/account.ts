@@ -1,8 +1,8 @@
-import type Stripe from "stripe";
 import { HttpError } from "./errors.ts";
 import { isProActive, type Profile } from "./profile.ts";
 import { utcDay, type DbClient } from "./usage.ts";
 import type { User } from "./auth.ts";
+import { createPortalUrl, createTransactionUrl, findOrCreateCustomer, type PaddleClient } from "./paddle.ts";
 
 // What the extension's `accountSync` reads. `tier` is the effective tier
 // (a canceled Pro profile reports "free").
@@ -18,30 +18,26 @@ export async function accountPayload(db: DbClient, userId: string, cap: number) 
   };
 }
 
-// Stripe Checkout for the Pro subscription: billed at checkout, no trial.
-// A returning customer is reused so Stripe doesn't create duplicates.
+// Paddle checkout for the Pro price ($4.99/month, billed at checkout). The
+// customer is resolved server-side from the signed-in user (never from the
+// request), linked to the profile right away, and the user id rides along in
+// custom_data so every resulting webhook can be tied back to this account.
 export async function createCheckoutUrl(
-  stripe: Stripe, _db: DbClient, user: User, profile: Profile | null,
-  urls: { success: string; cancel: string }, priceId = Deno.env.get("STRIPE_PRICE_ID") ?? ""
+  paddle: PaddleClient, db: DbClient, user: User, profile: Profile | null,
+  cfg: { priceId: string; checkoutUrl: string }
 ): Promise<string> {
-  if (!priceId) throw new HttpError(500, "Billing is not configured.");
-  const params: Stripe.Checkout.SessionCreateParams = {
-    mode: "subscription",
-    line_items: [{ price: priceId, quantity: 1 }],
-    client_reference_id: user.userId,
-    success_url: urls.success,
-    cancel_url: urls.cancel,
-    allow_promotion_codes: false
-  };
-  if (profile?.stripe_customer_id) params.customer = profile.stripe_customer_id;
-  else params.customer_email = user.email || undefined;
-  const session = await stripe.checkout.sessions.create(params);
-  if (!session.url) throw new HttpError(502, "Stripe did not return a checkout URL.");
-  return session.url;
+  if (!cfg.priceId || !cfg.checkoutUrl) throw new HttpError(500, "Billing is not configured.");
+  if (!user.email) throw new HttpError(400, "Your account has no email address.");
+  if (isProActive(profile)) throw new HttpError(409, "You're already on Pro.");
+  let customerId = profile?.paddle_customer_id || "";
+  if (!customerId) {
+    customerId = await findOrCreateCustomer(paddle, user.email);
+    await db.updateProfile(user.userId, { paddle_customer_id: customerId });
+  }
+  return createTransactionUrl(paddle, { priceId: cfg.priceId, customerId, userId: user.userId, checkoutUrl: cfg.checkoutUrl });
 }
 
-export async function portalUrl(stripe: Stripe, profile: Profile | null, returnUrl: string): Promise<string> {
-  if (!profile?.stripe_customer_id) throw new HttpError(404, "No subscription on this account yet.");
-  const s = await stripe.billingPortal.sessions.create({ customer: profile.stripe_customer_id, return_url: returnUrl });
-  return s.url;
+export async function portalUrl(paddle: PaddleClient, profile: Profile | null): Promise<string> {
+  if (!profile?.paddle_customer_id) throw new HttpError(404, "No subscription on this account yet.");
+  return createPortalUrl(paddle, profile.paddle_customer_id, profile.paddle_subscription_id ? [profile.paddle_subscription_id] : []);
 }

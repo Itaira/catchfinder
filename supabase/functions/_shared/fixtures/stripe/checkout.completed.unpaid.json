@@ -1,1 +1,0 @@
-{ "id": "evt_cs_2", "type": "checkout.session.completed", "data": { "object": { "id": "cs_2", "client_reference_id": "u1", "customer": "cus_1", "subscription": "sub_1", "mode": "subscription", "payment_status": "unpaid" } } }

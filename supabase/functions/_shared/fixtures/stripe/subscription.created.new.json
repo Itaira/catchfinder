@@ -1,1 +1,0 @@
-{ "id": "evt_sub_3", "type": "customer.subscription.created", "data": { "object": { "id": "sub_2", "customer": "cus_1", "status": "active", "current_period_end": 1796083200 } } }

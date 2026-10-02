@@ -1,75 +1,83 @@
-import type Stripe from "stripe";
 import type { DbClient } from "./usage.ts";
 import { PRO_STATUSES, type Profile } from "./profile.ts";
 
 export interface WebhookDb extends DbClient {
   recordEvent(id: string): Promise<boolean>; // false when already seen
-  forgetEvent(id: string): Promise<void>;    // undo recordEvent when applying failed (so Stripe's retry works)
+  forgetEvent(id: string): Promise<void>;    // undo recordEvent when applying failed (so Paddle's retry works)
   findProfileByCustomer(customerId: string): Promise<Profile | null>;
   findProfileBySubscription(subscriptionId: string): Promise<Profile | null>;
 }
-const tierFor = (status: string | null | undefined): "pro" | "free" => (PRO_STATUSES.has(status ?? "") ? "pro" : "free");
-const iso = (unix?: number | null) => (unix ? new Date(unix * 1000).toISOString() : null);
 
-// Idempotent and order-tolerant: every event id is recorded once (and
-// released again if applying it throws, so Stripe's retry gets a real
-// attempt); tier is always derived from the subscription status Stripe
-// reports, never from the order events happen to arrive in.
-export async function applyStripeEvent(db: WebhookDb, event: Stripe.Event): Promise<{ applied: boolean; reason?: string }> {
-  if (!(await db.recordEvent(event.id))) return { applied: false, reason: "duplicate" };
+// Paddle Billing notification envelope (the parts we read).
+export interface PaddleEvent {
+  event_id: string;
+  event_type: string;
+  occurred_at: string;
+  data: Record<string, unknown>;
+}
+
+type Result = { applied: boolean; reason?: string };
+const tierFor = (status: string | null | undefined): "pro" | "free" => (PRO_STATUSES.has(status ?? "") ? "pro" : "free");
+// Paddle doesn't guarantee delivery order: an event that happened before the
+// last one we applied is stale. Equal timestamps apply (transaction.completed
+// and subscription.activated can share a millisecond).
+const isNewer = (occurredAt: string, last: string | null) => !last || Date.parse(occurredAt) >= Date.parse(last);
+const userIdOf = (d: Record<string, unknown>) => ((d.custom_data as { user_id?: string } | null) || {}).user_id || "";
+
+// Idempotent and order-tolerant: every event id is recorded once (and released
+// again if applying throws, so the retry gets a real attempt); tier always
+// derives from the subscription status Paddle reports.
+export async function applyPaddleEvent(db: WebhookDb, event: PaddleEvent): Promise<Result> {
+  if (!(await db.recordEvent(event.event_id))) return { applied: false, reason: "duplicate" };
   try {
     return await apply(db, event);
   } catch (e) {
-    await db.forgetEvent(event.id).catch(() => {});
+    await db.forgetEvent(event.event_id).catch(() => {});
     throw e;
   }
 }
 
-async function apply(db: WebhookDb, event: Stripe.Event): Promise<{ applied: boolean; reason?: string }> {
-  const obj = event.data.object as unknown as Record<string, unknown>;
-  switch (event.type) {
-    case "checkout.session.completed": {
-      const userId = obj.client_reference_id as string | null;
-      if (!userId || obj.mode !== "subscription") { console.warn("[cf] checkout without client_reference_id", obj.id); return { applied: false, reason: "no user" }; }
-      // Always link the ids. Grant Pro only when the first invoice is actually
-      // paid; a delayed payment method leaves payment_status "unpaid" and the
-      // customer.subscription.* events decide the status later.
-      const paid = obj.payment_status === "paid";
-      await db.updateProfile(userId, {
-        stripe_customer_id: (obj.customer as string) || null,
-        stripe_subscription_id: (obj.subscription as string) || null,
-        ...(paid ? { subscription_status: "active", tier: "pro" } : {})
-      });
-      return { applied: true };
-    }
-    case "customer.subscription.created":
-    case "customer.subscription.updated":
-    case "customer.subscription.deleted": {
-      const subId = obj.id as string;
-      let p = await db.findProfileBySubscription(subId);
-      if (!p) {
-        // Fall back to the customer, but never let an older subscription's
-        // event overwrite a newer one (re-subscribe while the old one ends).
-        p = await db.findProfileByCustomer(obj.customer as string);
-        if (p && p.stripe_subscription_id && p.stripe_subscription_id !== subId && event.type !== "customer.subscription.created") {
-          return { applied: false, reason: "stale subscription" };
-        }
-      }
-      if (!p) { console.warn("[cf] subscription event for unknown customer", obj.customer); return { applied: false, reason: "unknown subscription" }; }
-      const status = obj.status as string;
-      await db.updateProfile(p.id, { stripe_subscription_id: subId, subscription_status: status, tier: tierFor(status), current_period_end: iso(obj.current_period_end as number) });
-      return { applied: true };
-    }
-    case "invoice.payment_failed": {
-      const p = (await db.findProfileBySubscription(obj.subscription as string)) ?? (await db.findProfileByCustomer(obj.customer as string));
-      if (!p) return { applied: false, reason: "unknown customer" };
-      // Status only, and only from an active subscription: a late
-      // payment_failed must never revive a canceled one. Tier is untouched.
-      if (p.subscription_status !== "active") return { applied: false, reason: "not active" };
-      await db.updateProfile(p.id, { subscription_status: "past_due" });
-      return { applied: true };
-    }
-    default:
-      return { applied: false, reason: "ignored" };
+async function apply(db: WebhookDb, event: PaddleEvent): Promise<Result> {
+  const d = event.data || {};
+  const occurredAt = event.occurred_at || new Date().toISOString();
+  if (event.event_type === "transaction.completed") {
+    const subId = d.subscription_id as string | null;
+    const userId = userIdOf(d);
+    if (!subId || !userId) return { applied: false, reason: "not a subscription purchase" };
+    const p = await db.getProfile(userId);
+    if (!p) { console.warn("[cf] transaction for unknown user", userId); return { applied: false, reason: "unknown user" }; }
+    if (!isNewer(occurredAt, p.billing_event_at)) return { applied: false, reason: "stale" };
+    // A completed transaction for a subscription = the period is paid.
+    await db.updateProfile(p.id, {
+      paddle_customer_id: (d.customer_id as string) || p.paddle_customer_id,
+      paddle_subscription_id: subId,
+      subscription_status: "active", tier: "pro", billing_event_at: occurredAt
+    });
+    return { applied: true };
   }
+  if (event.event_type.startsWith("subscription.")) {
+    const subId = d.id as string;
+    const userId = userIdOf(d);
+    const p = (await db.findProfileBySubscription(subId))
+      ?? (userId ? await db.getProfile(userId) : null)
+      ?? (await db.findProfileByCustomer(d.customer_id as string));
+    if (!p) { console.warn("[cf] subscription event for unknown customer", d.customer_id); return { applied: false, reason: "unknown subscription" }; }
+    // Re-subscribe safety: an older subscription's events never overwrite the
+    // one on file; only a newly created subscription replaces it.
+    if (p.paddle_subscription_id && p.paddle_subscription_id !== subId && event.event_type !== "subscription.created") {
+      return { applied: false, reason: "stale subscription" };
+    }
+    if (!isNewer(occurredAt, p.billing_event_at)) return { applied: false, reason: "stale" };
+    const status = d.status as string;
+    const period = d.current_billing_period as { ends_at?: string } | null;
+    await db.updateProfile(p.id, {
+      paddle_subscription_id: subId,
+      paddle_customer_id: (d.customer_id as string) || p.paddle_customer_id,
+      subscription_status: status, tier: tierFor(status),
+      current_period_end: period?.ends_at ?? null,
+      billing_event_at: occurredAt
+    });
+    return { applied: true };
+  }
+  return { applied: false, reason: "ignored" };
 }

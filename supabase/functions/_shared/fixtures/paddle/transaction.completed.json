@@ -1,0 +1,2 @@
+{ "event_id": "evt_txn_1", "event_type": "transaction.completed", "occurred_at": "2026-10-02T10:00:00.000Z", "notification_id": "ntf_1",
+  "data": { "id": "txn_1", "status": "completed", "origin": "web", "customer_id": "ctm_1", "subscription_id": "sub_1", "custom_data": { "user_id": "u1" } } }

@@ -27,22 +27,22 @@ export function supabaseDb(): WebhookDb & { raw: SupabaseClient<any, "public", "
       return { listings: (data as { listings?: number } | null)?.listings ?? 0, requests: (data as { requests?: number } | null)?.requests ?? 0 };
     },
     async recordEvent(id) {
-      const { error } = await raw.from("stripe_events").insert({ id });
+      const { error } = await raw.from("webhook_events").insert({ id });
       if (!error) return true;
       if (error.code === "23505") return false; // unique violation = duplicate delivery
       throw error;
     },
     async forgetEvent(id) {
-      const { error } = await raw.from("stripe_events").delete().eq("id", id);
+      const { error } = await raw.from("webhook_events").delete().eq("id", id);
       if (error) throw error;
     },
     async findProfileByCustomer(c) {
-      const { data, error } = await raw.from("profiles").select("*").eq("stripe_customer_id", c).maybeSingle();
+      const { data, error } = await raw.from("profiles").select("*").eq("paddle_customer_id", c).maybeSingle();
       if (error) throw error;
       return (data as Profile | null) ?? null;
     },
     async findProfileBySubscription(s) {
-      const { data, error } = await raw.from("profiles").select("*").eq("stripe_subscription_id", s).maybeSingle();
+      const { data, error } = await raw.from("profiles").select("*").eq("paddle_subscription_id", s).maybeSingle();
       if (error) throw error;
       return (data as Profile | null) ?? null;
     }

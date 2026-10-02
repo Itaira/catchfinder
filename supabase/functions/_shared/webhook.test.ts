@@ -1,9 +1,13 @@
-import { assertEquals } from "@std/assert";
-import { applyStripeEvent, type WebhookDb } from "./webhook.ts";
+import { assertEquals, assertRejects } from "@std/assert";
+import { applyPaddleEvent, type PaddleEvent, type WebhookDb } from "./webhook.ts";
 import type { Profile } from "./profile.ts";
 
+const blank = (id: string): Profile => ({
+  id, email: "a@b.c", tier: "free", paddle_customer_id: null, paddle_subscription_id: null,
+  subscription_status: null, current_period_end: null, billing_event_at: null
+});
 function memDb() {
-  const profiles = new Map<string, Profile>([["u1", { id: "u1", email: "a@b.c", tier: "free", stripe_customer_id: null, stripe_subscription_id: null, subscription_status: null, current_period_end: null }]]);
+  const profiles = new Map<string, Profile>([["u1", blank("u1")]]);
   const seen = new Set<string>();
   const db: WebhookDb = {
     getProfile: (id) => Promise.resolve(profiles.get(id) ?? null),
@@ -11,83 +15,87 @@ function memDb() {
     incrementUsage: () => Promise.resolve(), todayUsage: () => Promise.resolve({ listings: 0, requests: 0 }),
     recordEvent: (id) => { if (seen.has(id)) return Promise.resolve(false); seen.add(id); return Promise.resolve(true); },
     forgetEvent: (id) => { seen.delete(id); return Promise.resolve(); },
-    findProfileByCustomer: (c) => Promise.resolve([...profiles.values()].find((p) => p.stripe_customer_id === c) ?? null),
-    findProfileBySubscription: (s) => Promise.resolve([...profiles.values()].find((p) => p.stripe_subscription_id === s) ?? null)
+    findProfileByCustomer: (c) => Promise.resolve([...profiles.values()].find((p) => p.paddle_customer_id === c) ?? null),
+    findProfileBySubscription: (s) => Promise.resolve([...profiles.values()].find((p) => p.paddle_subscription_id === s) ?? null)
   };
-  return { db, profiles };
+  return { db, profiles, u1: () => profiles.get("u1")! };
 }
-const fx = (n: string) => JSON.parse(Deno.readTextFileSync(new URL(`./fixtures/stripe/${n}.json`, import.meta.url)));
+const fx = (n: string): PaddleEvent => JSON.parse(Deno.readTextFileSync(new URL(`./fixtures/paddle/${n}.json`, import.meta.url)));
 
-Deno.test("checkout.completed links ids and turns pro; subscription.updated sets period end", async () => {
-  const { db, profiles } = memDb();
-  await applyStripeEvent(db, fx("checkout.completed"));
-  assertEquals([profiles.get("u1")!.stripe_customer_id, profiles.get("u1")!.tier], ["cus_1", "pro"]);
-  await applyStripeEvent(db, fx("subscription.updated.active"));
-  const p = profiles.get("u1")!;
-  assertEquals([p.tier, p.subscription_status, p.current_period_end], ["pro", "active", "2026-10-31T00:00:00.000Z"]);
+Deno.test("transaction.completed links customer + subscription and grants pro", async () => {
+  const { db, u1 } = memDb();
+  assertEquals((await applyPaddleEvent(db, fx("transaction.completed"))).applied, true);
+  assertEquals([u1().paddle_customer_id, u1().paddle_subscription_id, u1().subscription_status, u1().tier], ["ctm_1", "sub_1", "active", "pro"]);
 });
-Deno.test("subscription.deleted → free", async () => {
-  const { db, profiles } = memDb();
-  await applyStripeEvent(db, fx("checkout.completed")); await applyStripeEvent(db, fx("subscription.updated.active")); await applyStripeEvent(db, fx("subscription.deleted"));
-  assertEquals(profiles.get("u1")!.tier, "free"); assertEquals(profiles.get("u1")!.subscription_status, "canceled");
+Deno.test("subscription.activated sets status and current period end", async () => {
+  const { db, u1 } = memDb();
+  await applyPaddleEvent(db, fx("transaction.completed"));
+  await applyPaddleEvent(db, fx("subscription.activated"));
+  assertEquals([u1().tier, u1().subscription_status, u1().current_period_end], ["pro", "active", "2026-11-02T10:00:00.000Z"]);
+});
+Deno.test("past_due keeps pro; canceled → free", async () => {
+  const { db, u1 } = memDb();
+  await applyPaddleEvent(db, fx("subscription.activated"));
+  await applyPaddleEvent(db, fx("subscription.past_due"));
+  assertEquals([u1().tier, u1().subscription_status], ["pro", "past_due"]);
+  await applyPaddleEvent(db, fx("subscription.canceled"));
+  assertEquals([u1().tier, u1().subscription_status], ["free", "canceled"]);
+});
+Deno.test("paused → free, resumed → pro", async () => {
+  const { db, u1 } = memDb();
+  await applyPaddleEvent(db, fx("subscription.activated"));
+  await applyPaddleEvent(db, fx("subscription.paused"));
+  assertEquals(u1().tier, "free");
+  await applyPaddleEvent(db, fx("subscription.resumed"));
+  assertEquals([u1().tier, u1().current_period_end], ["pro", "2026-11-12T09:00:00.000Z"]);
 });
 Deno.test("duplicate event id is a no-op", async () => {
-  const { db, profiles } = memDb();
-  await applyStripeEvent(db, fx("checkout.completed")); await applyStripeEvent(db, fx("subscription.updated.active"));
-  profiles.get("u1")!.tier = "free"; // tamper, then replay the same event
-  const r = await applyStripeEvent(db, fx("subscription.updated.active"));
-  assertEquals(r.applied, false); assertEquals(profiles.get("u1")!.tier, "free");
+  const { db, profiles, u1 } = memDb();
+  await applyPaddleEvent(db, fx("subscription.activated"));
+  profiles.set("u1", { ...u1(), tier: "free" }); // tamper, then replay the same event
+  const r = await applyPaddleEvent(db, fx("subscription.activated"));
+  assertEquals([r.applied, u1().tier], [false, "free"]);
 });
-Deno.test("subscription.updated before checkout.completed is skipped, checkout still links", async () => {
-  const { db, profiles } = memDb();
-  const early = await applyStripeEvent(db, fx("subscription.updated.active"));
-  assertEquals(early.applied, false);
-  await applyStripeEvent(db, fx("checkout.completed"));
-  assertEquals(profiles.get("u1")!.stripe_subscription_id, "sub_1");
-  assertEquals(profiles.get("u1")!.tier, "pro");
+Deno.test("out of order: a late past_due (occurred earlier) does not revive a canceled subscription", async () => {
+  const { db, u1 } = memDb();
+  await applyPaddleEvent(db, fx("subscription.activated"));
+  await applyPaddleEvent(db, fx("subscription.canceled")); // occurred 2026-11-20
+  const r = await applyPaddleEvent(db, fx("subscription.past_due")); // occurred 2026-11-02, delivered late
+  assertEquals([r.applied, u1().tier, u1().subscription_status], [false, "free", "canceled"]);
 });
-Deno.test("payment_failed records past_due, keeps pro until Stripe says canceled", async () => {
-  const { db, profiles } = memDb();
-  await applyStripeEvent(db, fx("checkout.completed")); await applyStripeEvent(db, fx("subscription.updated.active"));
-  await applyStripeEvent(db, fx("invoice.payment_failed"));
-  assertEquals(profiles.get("u1")!.subscription_status, "past_due"); assertEquals(profiles.get("u1")!.tier, "pro");
+Deno.test("subscription event before transaction.completed: found via custom_data.user_id; late transaction is skipped", async () => {
+  const { db, u1 } = memDb();
+  assertEquals((await applyPaddleEvent(db, fx("subscription.activated"))).applied, true);
+  assertEquals([u1().tier, u1().paddle_subscription_id, u1().paddle_customer_id], ["pro", "sub_1", "ctm_1"]);
+  const late = await applyPaddleEvent(db, fx("transaction.completed")); // occurred 1 s earlier
+  assertEquals(late.applied, false);
+  assertEquals(u1().current_period_end, "2026-11-02T10:00:00.000Z"); // not clobbered
 });
-Deno.test("unknown event types are acknowledged, not applied", async () => {
-  const { db } = memDb();
-  // deno-lint-ignore no-explicit-any
-  assertEquals((await applyStripeEvent(db, { id: "evt_x", type: "charge.refunded", data: { object: {} } } as any)).applied, false);
+Deno.test("re-subscribe: the old subscription's cancellation does not downgrade the new one", async () => {
+  const { db, u1 } = memDb();
+  await applyPaddleEvent(db, fx("subscription.activated")); // sub_1
+  await applyPaddleEvent(db, fx("subscription.created.resubscribe")); // sub_2, 2026-11-10
+  assertEquals(u1().paddle_subscription_id, "sub_2");
+  const r = await applyPaddleEvent(db, fx("subscription.canceled")); // sub_1 ends 2026-11-20
+  assertEquals([r.applied, u1().tier, u1().paddle_subscription_id], [false, "pro", "sub_2"]);
 });
-
-// ---- review fix pass ----
-Deno.test("fix#4: checkout.completed with payment_status unpaid links ids but does not grant pro", async () => {
-  const { db, profiles } = memDb();
-  await applyStripeEvent(db, fx("checkout.completed.unpaid"));
-  const p = profiles.get("u1")!;
-  assertEquals([p.stripe_customer_id, p.stripe_subscription_id, p.tier], ["cus_1", "sub_1", "free"]);
-});
-Deno.test("fix#5: a failed apply does not consume the event id — Stripe's retry applies it", async () => {
-  const { db, profiles } = memDb();
+Deno.test("a failed apply releases the event id so Paddle's retry applies it", async () => {
+  const { db, u1 } = memDb();
   let failOnce = true;
   const flaky: WebhookDb = { ...db, updateProfile: (id, patch) => { if (failOnce) { failOnce = false; return Promise.reject(new Error("db blip")); } return db.updateProfile(id, patch); } };
-  let threw = false;
-  try { await applyStripeEvent(flaky, fx("checkout.completed")); } catch (_) { threw = true; }
-  assertEquals(threw, true);
-  const r = await applyStripeEvent(flaky, fx("checkout.completed")); // retry
-  assertEquals(r.applied, true); assertEquals(profiles.get("u1")!.tier, "pro");
+  await assertRejects(() => applyPaddleEvent(flaky, fx("transaction.completed")));
+  assertEquals((await applyPaddleEvent(flaky, fx("transaction.completed"))).applied, true);
+  assertEquals(u1().tier, "pro");
 });
-Deno.test("fix#6: payment_failed after subscription.deleted does not re-promote", async () => {
-  const { db, profiles } = memDb();
-  await applyStripeEvent(db, fx("checkout.completed")); await applyStripeEvent(db, fx("subscription.updated.active"));
-  await applyStripeEvent(db, fx("subscription.deleted"));
-  await applyStripeEvent(db, fx("invoice.payment_failed"));
-  assertEquals([profiles.get("u1")!.tier, profiles.get("u1")!.subscription_status], ["free", "canceled"]);
+Deno.test("one-off transaction (no subscription) and unknown events are acknowledged, not applied", async () => {
+  const { db, u1 } = memDb();
+  assertEquals((await applyPaddleEvent(db, fx("transaction.completed.oneoff"))).applied, false);
+  assertEquals((await applyPaddleEvent(db, { event_id: "evt_x", event_type: "customer.updated", occurred_at: "2026-10-02T00:00:00Z", data: {} })).applied, false);
+  assertEquals(u1().tier, "free");
 });
-Deno.test("fix#7: an old subscription's deleted event does not downgrade a re-subscribed customer", async () => {
-  const { db, profiles } = memDb();
-  await applyStripeEvent(db, fx("checkout.completed")); await applyStripeEvent(db, fx("subscription.updated.active")); // sub_1
-  await applyStripeEvent(db, fx("subscription.created.new")); // sub_2 on the same customer
-  assertEquals(profiles.get("u1")!.stripe_subscription_id, "sub_2");
-  const r = await applyStripeEvent(db, fx("subscription.deleted")); // sub_1 deleted, arrives late
+Deno.test("events for an unknown user/customer are acknowledged, not applied", async () => {
+  const { db } = memDb();
+  const ev = fx("subscription.activated");
+  const r = await applyPaddleEvent(db, { ...ev, event_id: "evt_other", data: { ...ev.data, id: "sub_x", customer_id: "ctm_x", custom_data: { user_id: "nobody" } } });
   assertEquals(r.applied, false);
-  assertEquals([profiles.get("u1")!.tier, profiles.get("u1")!.stripe_subscription_id], ["pro", "sub_2"]);
 });
