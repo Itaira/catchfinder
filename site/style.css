@@ -100,7 +100,8 @@ section { scroll-margin-top: 20px; }
 .step-num { font: italic 400 72px/1 var(--serif); color: var(--accent); margin-bottom: 10px; }
 .step h3 { font: 400 34px/1.1 var(--serif); margin: 0 0 14px; }
 .step p { color: var(--text-2); margin: 0 0 12px; max-width: 460px; }
-.step .shot { height: 560px; max-width: 450px; }
+.step .shot { width: min(360px, 100%); height: auto; aspect-ratio: 1 / 2; } /* whole panel, near its real 400 px */
+.step .shot::after { display: none; }
 .step.flip .shot { justify-self: start; }
 .step:not(.flip) .shot { justify-self: end; }
 .step .shot.pos-mid img { object-position: center 72%; }
@@ -175,7 +176,8 @@ section { scroll-margin-top: 20px; }
   .hero .wrap, .step, .step.flip, .faq .wrap { grid-template-columns: 1fr; gap: 36px; }
   .hero .shot { transform: none; height: 520px; }
   .step.flip .step-text { order: 0; }
-  .step .shot, .step:not(.flip) .shot, .step.flip .shot { justify-self: stretch; max-width: none; height: 460px; }
+  .step .shot, .step:not(.flip) .shot, .step.flip .shot { justify-self: stretch; width: 100%; aspect-ratio: auto; height: 460px; }
+  .step .shot::after { display: block; }
   .step { margin-bottom: 76px; }
   .numbers .wrap { grid-template-columns: 1fr; }
   .numbers .wrap > div + div { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
