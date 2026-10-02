@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catch Finder promo tile</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  /* Chrome Web Store small promo tile, 440×280. Render with
+     node scripts/page-shot.mjs http://127.0.0.1:8765/test/harness/promo.html 440 out.png
+     (2x) and downscale to 440×280. */
+  html, body { margin: 0; width: 440px; height: 280px; overflow: hidden; background: #0c0d10; }
+  .tile { position: relative; width: 440px; height: 280px; font-family: "Geist", system-ui, sans-serif; color: #f4f5f7; }
+  .copy { position: absolute; left: 30px; top: 34px; width: 232px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #a7adb7; margin-bottom: 22px; }
+  .brand img { width: 22px; height: 22px; }
+  h1 { font: 400 37px/1.02 "Instrument Serif", Georgia, serif; margin: 0 0 14px; letter-spacing: -0.01em; }
+  h1 em { color: #b8b3ff; }
+  p { margin: 0; font-size: 12.5px; line-height: 1.45; color: #a7adb7; }
+  .shot { position: absolute; left: 282px; top: 30px; width: 200px; height: 400px; border-radius: 10px; overflow: hidden;
+          border: 1px solid rgba(255,255,255,0.13); box-shadow: 0 18px 40px rgba(0,0,0,0.6); }
+  .shot img { width: 100%; display: block; }
+</style>
+</head>
+<body>
+<div class="tile">
+  <div class="copy">
+    <div class="brand"><img src="/icons/icon48.png" alt="">Catch Finder</div>
+    <h1>The real deals, <em>first.</em></h1>
+    <p>Ranks every listing in your Marketplace search by how good a deal it is.</p>
+  </div>
+  <div class="shot"><img src="/site/img/panel-results.png" alt=""></div>
+</div>
+</body>
+</html>
