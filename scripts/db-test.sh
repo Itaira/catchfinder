@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")/.."
 DB="postgresql://postgres:postgres@127.0.0.1:55322/postgres"
 q() { psql "$DB" -qtAc "$1"; }
-q "delete from auth.users where email='db-test@example.com'" >/dev/null # leftover from an aborted run
+q "delete from auth.users where email='db-test@example.com'; delete from public.stripe_events where id='evt_1'" >/dev/null # leftovers from an earlier run
 UID1=$(q "insert into auth.users (id, email, instance_id, aud, role) values (gen_random_uuid(), 'db-test@example.com', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated') returning id")
 [ "$(q "select tier from public.profiles where id='$UID1'")" = "free" ] || { echo "FAIL profile trigger"; exit 1; }
 q "select public.increment_usage('$UID1', current_date, 120, 1, 5000, 900)" >/dev/null
@@ -16,5 +16,5 @@ OTHER=$(q "select gen_random_uuid()")
 q "insert into public.stripe_events (id) values ('evt_1')" >/dev/null
 q "insert into public.stripe_events (id) values ('evt_1') on conflict do nothing" >/dev/null
 [ "$(q "select count(*) from public.stripe_events where id='evt_1'")" = "1" ] || { echo "FAIL stripe_events pk"; exit 1; }
-q "delete from auth.users where id='$UID1'" >/dev/null
+q "delete from auth.users where id='$UID1'; delete from public.stripe_events where id='evt_1'" >/dev/null
 echo "db tests pass"
