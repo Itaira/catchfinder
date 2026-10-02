@@ -28,9 +28,9 @@ if (!new URLSearchParams(location.search).has("signedout") && !store.cf_account)
 const listeners = [];
 window.chrome = {
   runtime: {
-    openOptionsPage(){ console.log("[openOptionsPage]"); }, onMessage:{addListener(){}}, id:"harness",
+    openOptionsPage(){ console.log("[openOptionsPage]"); }, onMessage:{addListener(f){ (window.__msgListeners = window.__msgListeners || []).push(f); }}, id:"harness",
     sendMessage(msg, cb){ window.__cmds = window.__cmds || []; window.__cmds.push(msg.cmd); let r;
-      if (msg.cmd === "signIn") { if (window.__failSignIn) r = { ok:false, error:"Sign-in failed: popup blocked" }; else { const acc = { tier:"free", email:"ada@example.com", name:"Ada", token:"t", refreshToken:"r", expiresAt: Date.now()+3600e3, updatedAt: Date.now() }; chrome.storage.local.set({ cf_account: acc }); r = { ok:true, account: acc }; } }
+      if (msg.cmd === "signIn") { if (window.__failSignIn) r = { ok:false, error:"Sign-in failed: popup blocked" }; else if (window.__cancelSignIn) r = { ok:true, account:null }; else { const acc = { tier:"free", email:"ada@example.com", name:"Ada", token:"t", refreshToken:"r", expiresAt: Date.now()+3600e3, updatedAt: Date.now() }; chrome.storage.local.set({ cf_account: acc }); r = { ok:true, account: acc }; } }
       else if (msg.cmd === "signOut") { chrome.storage.local.remove("cf_account"); r = { ok:true }; }
       else if (msg.cmd === "accountSync") { r = { ok:true, account: store.cf_account }; }
       else if (msg.cmd === "checkout" || msg.cmd === "portal") { r = { ok:true }; }
