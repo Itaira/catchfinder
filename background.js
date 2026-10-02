@@ -16,8 +16,8 @@ const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models
 // Functions, which hold the provider keys. These two values are public by
 // design (the anon key only identifies the project). `cf_apiBase` in storage
 // overrides the functions base for local dev.
-const SUPABASE_URL = "https://REPLACE-PROJECT-REF.supabase.co";
-const SUPABASE_ANON_KEY = "REPLACE-ANON-KEY";
+const SUPABASE_URL = "https://zxegjyulrbgxnnremnvl.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4ZWdqeXVscmJneG5ucmVtbnZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NDgxMDEsImV4cCI6MjEwNjUyNDEwMX0.bI35sA69svDfVA_MV1uP2xPIuuvUg9Rumm1Rj3QCcGU";
 const AUTH_HEADERS = { "content-type": "application/json", apikey: SUPABASE_ANON_KEY };
 const ACCOUNT_ALARM = "cf-account-sync";
 
