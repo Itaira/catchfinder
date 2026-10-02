@@ -10,13 +10,16 @@
     "activeTab",
     "scripting",
     "tabs",
-    "offscreen"
+    "offscreen",
+    "identity",
+    "alarms"
   ],
   "host_permissions": [
     "https://*.facebook.com/*",
     "https://api.anthropic.com/*",
     "https://generativelanguage.googleapis.com/*",
-    "https://*.fbcdn.net/*"
+    "https://*.fbcdn.net/*",
+    "https://*.supabase.co/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -52,5 +55,6 @@
       "128": "icons/icon128.png"
     }
   },
-  "options_page": "options.html"
+  "options_page": "options.html",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAn4A5x/h6z10vsN2GkhJIEiSBcVIflI1xteSfpdzg5rHmPxZHcIE/AzDk0i/mEb7EllCawQelyIa69m1Q2J37MZdEhl4gevmxoqEpZB3baVfblF0cSOG3w+TGhpn39YELwjzKC6J3lff8eFGTMUW90QScfrZu8O7SOc3/8cnM0R2iWjNhF6GvwqtOCUlyyiTyZFaoIApV2CGNXJxMrVc7bbCygGIlhR1uamdVg/r28A0ezWzCUfp/2kOW5CRK5jzVyLJsMARCgiWEl3hYy7zNckc9oxParhzVCwBYyrYlu817dyznIKoMBY3H93YlmNSWGK+d4+pwUB/UfQrUsG6hrQIDAQAB"
 }
