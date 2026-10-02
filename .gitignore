@@ -5,3 +5,4 @@ Code_Generated_Image.png
 
 supabase/.env.local
 supabase/.temp/
+dist/
