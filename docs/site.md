@@ -17,6 +17,8 @@ Paddle and the Chrome Web Store require, and the Paddle checkout page.
 
 Design: dark and editorial, built to avoid the look of a generic template. Instrument Serif headlines with Geist body text, **self-hosted** in `site/fonts/` (Latin subset, OFL texts alongside) so no visitor IPs go to Google, a single violet accent, and `style.css` shared by every page. Responsive breakpoints at 900 px and 420 px.
 
+Logo: `favicon.svg` is the source. It's a purple tile (#B457F0 → #A242E2) with a white magnifying lens whose handle ends in a fishing hook, and a sparkle inside. The PNGs are rendered from it with `node scripts/render-svg.mjs` (transparent background): `favicon-32.png`, `logo.png` (128, used in the header and footer) and `apple-touch-icon.png` (180, full square, rendered from a copy with `rx="0"`). Every page links the SVG icon, the 32 px PNG fallback and the apple-touch icon. The extension's own icons (`icons/`) still use the original mark.
+
 Contact address: currently the personal Gmail, flagged for replacement on the
 checklist (§4).
 
@@ -33,6 +35,7 @@ Deploy: `cd site && vercel deploy --prod --yes`.
 | Script | What it does |
 |---|---|
 | `node scripts/screenshots.mjs` | Regenerates the store and panel images (above). |
+| `node scripts/render-svg.mjs <in.svg> <size> <out.png> […]` | Rasterizes an SVG to transparent PNGs at the given sizes (headless Chrome). Used for the site icons. |
 | `node scripts/page-shot.mjs <url> <width> <out.png>` | Full-page capture with mobile emulation below 600 px. Waits for lazy images and reports `horizontalOverflow`. Use it to check the site at 1440 and 390 px. |
 | `python3 scripts/check-site.py` | Checks that every relative `href`/`src` in `site/*.html` resolves, every `#anchor` exists, and every page links to privacy, terms and refund. Exits non-zero on any failure. |
 | `python3 test/site-copy.test.py` | Pins legal and disclosure copy to what the code does: what the policy says is sent where, no Google Fonts, the IP/log disclosure, the Web Store data answers, and the OAuth consent-screen checklist step. Update it when data handling changes. |
