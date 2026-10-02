@@ -1,6 +1,7 @@
 # Image credits
 
-Listing thumbnails used in screenshots and on the site. All are **CC0 (public domain)**,
+Listing thumbnails used in screenshots and on the site. `photos/<name>.jpg` are the same
+images at 640 px (center-cropped), used in the landing-page hero. All are **CC0 (public domain)**,
 found via Openverse; attribution is not required and is kept here as a record.
 
 | File | Creator | Source |

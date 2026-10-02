@@ -8,7 +8,7 @@ Paddle and the Chrome Web Store require, and the Paddle checkout page.
 
 | Page | Purpose |
 |---|---|
-| `index.html` | Landing page. Z-pattern hero ("The real deals in your search, *first.*") with a real panel screenshot, a numbers strip (150 / 6 / 250), alternating how-it-works steps 01–03, a Free vs Pro comparison table, an FAQ (`<details>`), and a footer with the legal links and the Meta non-affiliation line. The CTAs point at `#pricing` with "Coming soon to the Chrome Web Store" until the store URL exists. |
+| `index.html` | Landing page. **Centered hero:** a pill badge, the headline "*Hunt* the best deals with Catch Finder.", a kicker ("Don't be the one who overpays.") and pill CTAs. Below them is an HTML browser **mockup**: a Marketplace-style results grid built from `img/photos/` with the real panel screenshot docked on the right. Blurred, slowly drifting listing photos (`.hero-bg .float`) sit on both sides, masked to fade toward the center, with a violet glow behind. Then come a **statement** whose words light up as it scrolls (`main.js`), the numbers strip, alternating how-it-works steps 01–03, the Free vs Pro table, the FAQ and the footer. Sections fade up as they enter (`main.js`, IntersectionObserver). With `prefers-reduced-motion` or no JS, everything is static and visible. Layout ideas came from the "20 Fully Editable Hero Sections" Figma community file (centered headline, centered product UI, flanking imagery). |
 | `privacy.html` | Privacy Policy: operator line (Itai Raviv, an individual in Israel), a data table per tier, processors (Supabase eu-west-1, Google, Anthropic, Paddle, Vercel), the permitted ads/data-sharing section (no sale of data, no personalized ads, contextual ads and affiliate disclosure only), retention and 30-day deletion, rights, children under 16, and the Chrome Web Store Limited Use statement. |
 | `terms.html` | Terms of Service: Paddle as merchant of record and its buyer terms, fair use, AI-estimate disclaimer, Israeli law. |
 | `refund.html` | 14-day full refund. A refund also cancels the subscription. |
@@ -25,7 +25,7 @@ Deploy: `cd site && vercel deploy --prod --yes`.
 ## Images (`site/img/`)
 
 - `store-<state>.png` (1280×800, the Web Store screenshots) and `panel-<state>.png` (800×1600, the panel alone at 2x, used on the landing page) come from `node scripts/screenshots.mjs`. It serves the repo on :8766, drives headless Chrome over the DevTools protocol, and loads `test/harness/showcase.html?state=results|list|catch|chat|pro|signin`. That page runs the real `content.js` against a stubbed `chrome.*` with 12 made-up Tel Aviv listings.
-- `thumbs/*.jpg`: CC0 product photos from Openverse (credits in `img/CREDITS.md`).
+- `thumbs/*.jpg` (240 px) and `photos/*.jpg` (640 px, hero): CC0 product photos from Openverse (credits in `img/CREDITS.md`).
 - `promo-440x280.png`: the Web Store small promo tile, rendered from `test/harness/promo.html` with `page-shot.mjs` at 2x and downscaled.
 
 ## Scripts
