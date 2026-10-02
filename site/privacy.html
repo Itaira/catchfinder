@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Catch Finder</title>
+  <meta name="description" content="How Catch Finder collects, uses and protects your data." />
+  <link rel="icon" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="logo" href="index.html"><img src="logo.png" alt="" />Catch Finder</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html#how">How it works</a>
+        <a href="index.html#pricing">Pricing</a>
+        <a href="index.html#faq">FAQ</a>
+        <a class="btn btn-ghost btn-small" href="index.html#pricing">Get Catch Finder</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="doc">
+    <div class="wrap">
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated 2 October 2026</p>
+
+      <p>This policy explains what Catch Finder collects, where it goes and what we do with it. Catch Finder is a Chrome extension (and this website) that ranks Facebook Marketplace listings by how good a deal they are. The short version: we collect your Google account basics and your subscription status, we don't sell your data, and we don't use it for personalized advertising.</p>
+
+      <h2>Who we are</h2>
+      <p>Catch Finder is operated by Itai Raviv, an individual based in Israel ("we", "us"). For anything about your data, write to <a href="mailto:itai.raviv1@gmail.com">itai.raviv1@gmail.com</a>.</p>
+
+      <h2>What we collect</h2>
+      <table>
+        <thead><tr><th>Data</th><th>When</th><th>Where it's kept</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Google account email, name and profile photo</td><td>When you sign in (every plan requires sign-in)</td><td>Our database (Supabase, AWS eu-west-1, Ireland)</td><td>To identify your account and show it in the extension</td></tr>
+          <tr><td>Plan and subscription status (Free or Pro, active, renewal date) and Paddle customer and subscription IDs</td><td>When you subscribe, renew or cancel</td><td>Our database</td><td>To turn Pro features on and off</td></tr>
+          <tr><td>Daily usage counts: listings scored, requests and AI tokens used</td><td>When you use Pro</td><td>Our database</td><td>To apply the fair-use limit and keep the service running</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Data that stays in your browser</h2>
+      <p>Your settings, any AI provider API keys you enter, scan history, chats about listings and the usage tab's figures are stored only in your browser's extension storage (<code>chrome.storage.local</code>). We can't see them. Removing the extension deletes them.</p>
+
+      <h2>How listing content is processed</h2>
+      <h3>Free plan</h3>
+      <p>When you scan, inspect photos or chat, the listing's title, price and description, links to its photos and your chat messages go directly from your browser to the AI provider you chose, using your own key: Google Gemini, Anthropic Claude, or Chrome's built-in on-device model (which never leaves your computer). They don't pass through our servers. Each provider handles that data under its own terms; on Google's free Gemini tier, Google may use prompts to improve its models.</p>
+      <h3>Pro plan</h3>
+      <p>The same content passes through our servers (EU) to Google's paid Gemini API so we can provide the AI for you. We don't store listing content, photos or chat messages; our servers keep only the usage counts above. Google's paid API terms don't allow using that data to train its models.</p>
+
+      <h2>Payments</h2>
+      <p>Pro is sold by Paddle, our merchant of record. Paddle collects and processes your payment details, billing address and tax information under its own privacy policy. We never see your card number. We receive your Paddle customer and subscription IDs and the subscription status.</p>
+
+      <h2>What we don't collect</h2>
+      <ul>
+        <li>Your browsing history or activity on other websites.</li>
+        <li>Your Facebook password, messages, friends or profile.</li>
+        <li>Anything from Marketplace except the search page you're on when you scan, and the listings you choose to inspect or chat about.</li>
+      </ul>
+
+      <h2>Advertising and data sharing</h2>
+      <ul>
+        <li><strong>We don't sell your personal data</strong>, and we don't use it or share it for personalized advertising.</li>
+        <li>On the Free plan, the extension shows small, labeled ads and may show affiliate links. They're chosen from the listing you're looking at, not from a profile of you, and no personal data is shared with advertisers. When you buy through an affiliate link we may earn a commission.</li>
+        <li>We may use aggregated, anonymized statistics (for example, typical asking prices in a category) internally to improve Catch Finder. These can't identify you.</li>
+        <li>If Catch Finder is ever sold or merged, account data may transfer to the new owner only with your explicit prior consent.</li>
+        <li>We may disclose data when the law requires it, or to protect against fraud and abuse.</li>
+      </ul>
+
+      <h2>Service providers</h2>
+      <ul>
+        <li><strong>Supabase</strong>: database, sign-in and server functions (AWS eu-west-1, Ireland).</li>
+        <li><strong>Google</strong>: sign-in, and the Gemini API for Pro (and for Free if you choose it with your own key).</li>
+        <li><strong>Anthropic</strong>: only if you choose Claude with your own key on the Free plan.</li>
+        <li><strong>Paddle</strong>: payments, invoices and tax, as merchant of record.</li>
+        <li><strong>Vercel</strong>: hosting for this website.</li>
+      </ul>
+
+      <h2>How long we keep data</h2>
+      <p>We keep your account data while your account exists. To delete your account and everything we hold about you, email <a href="mailto:itai.raviv1@gmail.com">itai.raviv1@gmail.com</a> from the address you sign in with; we'll do it within 30 days. Paddle keeps transaction records as tax law requires.</p>
+
+      <h2>Your rights</h2>
+      <p>Depending on where you live (including under the EU and UK GDPR), you can ask to access, correct, export or delete your data, or object to how we process it. Email <a href="mailto:itai.raviv1@gmail.com">itai.raviv1@gmail.com</a>. You can also complain to your local data protection authority. Our legal bases are performing our contract with you (running the service) and our legitimate interest in keeping it secure and improving it.</p>
+
+      <h2>International transfers</h2>
+      <p>Our database is in the EU. Some providers above (for example Google, Paddle and Vercel) may process data in other countries under their own safeguards, such as standard contractual clauses.</p>
+
+      <h2>Security</h2>
+      <p>Data travels over HTTPS. Database access is restricted per user, and payment details never reach us. No system is perfectly secure; if a breach affects you, we'll tell you as the law requires.</p>
+
+      <h2>Children</h2>
+      <p>Catch Finder isn't meant for anyone under 16, and we don't knowingly collect their data.</p>
+
+      <h2>Chrome Web Store user data policy</h2>
+      <p class="callout">The use of information received from Google APIs and collected by the extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>If we change this policy we'll update the date above. For material changes, such as a new use of your data or a new app with its own data practices, we'll tell you in the extension or by email before they take effect and ask for your consent where the law requires it.</p>
+
+      <h2>Contact</h2>
+      <p>Itai Raviv, Israel. <a href="mailto:itai.raviv1@gmail.com">itai.raviv1@gmail.com</a></p>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div>
+        <a class="logo" href="index.html"><img src="logo.png" alt="" />Catch Finder</a>
+        <p>Catch Finder is not affiliated with, endorsed by or sponsored by Meta Platforms or Facebook.</p>
+        <p>© 2026 Catch Finder</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="refund.html">Refunds</a>
+        <a href="mailto:itai.raviv1@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
