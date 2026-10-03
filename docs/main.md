@@ -17,7 +17,9 @@ $4.99/month through Paddle (merchant of record, no trial). See
 is deployed (Supabase project `zxegjyulrbgxnnremnvl`, Paddle **sandbox**); the
 billing loop is proven end to end in sandbox. The public website
 (https://catchfinder.vercel.app: landing page, Privacy, Terms, Refunds,
-checkout) is live, the Web Store listing is drafted in
+checkout) is live. It has a centered "*Hunt* the best deals" hero with a
+product mockup and a new lens-and-hook logo (`site-hero` branch, deployed,
+not yet merged to `main`; see [site.md](site.md)). The Web Store listing is drafted in
 [store-listing.md](store-listing.md), and `scripts/package.sh` builds the
 upload. What's left is owner-only (Paddle live, key rotation, Gemini credits,
 Web Store account): [launch-checklist.md](launch-checklist.md). Provider is picked in Settings; new installs
@@ -58,8 +60,8 @@ Bring-your-own-key + Gemini free tier covers the "free for users" goal.
 |------|------|
 | `manifest.json` | MV3 config (v1.3.0, `version_name` "1.3.0 dev" gates the developer tier toggle; `scripts/package.sh` strips it and the dev-only `key` for the store zip; `homepage_url` = the site). Host perms for `*.facebook.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `*.fbcdn.net` (photo bytes for Gemini/Nano), `*.supabase.co` (backend). `tabs` + `scripting` perms let the worker open/scrape/close item pages for the full photo set; `offscreen` hosts the on-device model. `icons` + `action.default_icon` point at `icons/icon{16,32,48,128}.png`. |
 | `supabase/` | Backend: migration (`profiles`, `usage_daily`, `webhook_events`), Edge Functions (`generate-json`, `generate-text`, `account`, `create-checkout`, `portal`, `paddle-webhook`) and their `_shared/` modules + Deno tests. See [backend.md](backend.md). |
-| `site/` | Static site on Vercel (https://catchfinder.vercel.app): landing page (`index.html` + shared `style.css`), `privacy.html`, `terms.html`, `refund.html`, `checkout.html` (Paddle.js overlay opened with `?_ptxn=`), `thanks.html`; `img/` holds the screenshots and the promo tile. See [site.md](site.md). |
-| `scripts/` | `screenshots.mjs` (store/site images), `page-shot.mjs` (responsive page capture), `check-site.py` (site link checker), `package.sh` (Web Store zip), plus the backend smoke scripts. See [site.md](site.md). |
+| `site/` | Static site on Vercel (https://catchfinder.vercel.app): landing page (`index.html` + shared `style.css` + `main.js` for the scroll animations; self-hosted fonts in `fonts/`; logo `favicon.svg` with PNG fallbacks), `privacy.html`, `terms.html`, `refund.html`, `checkout.html` (Paddle.js overlay opened with `?_ptxn=`), `thanks.html`; `img/` holds the screenshots and the promo tile. See [site.md](site.md). |
+| `scripts/` | `screenshots.mjs` (store/site images), `page-shot.mjs` (responsive page capture), `render-svg.mjs` (SVG → transparent PNG icons), `check-site.py` (site link checker), `package.sh` (Web Store zip), plus the backend smoke scripts. See [site.md](site.md). |
 | `auth-core.js` | PKCE helpers for Google sign-in (`CF_AUTH`), loaded by the worker. |
 | `tiers.js` | Shared module (`CF_TIERS`) loaded before `content.js` and by the options page: account state / `isPro()`, free daily quota, ad-slot component with pluggable sources. See [tiers-and-ads.md](tiers-and-ads.md). |
 | `content.js` | Runs on Marketplace pages: auto-scroll, scrape, the side-panel overlay UI, the per-listing chat view, account bar + profile view. See [scraping-and-ui.md](scraping-and-ui.md), [chat.md](chat.md), [tiers-and-ads.md](tiers-and-ads.md). |
@@ -70,7 +72,7 @@ Bring-your-own-key + Gemini free tier covers the "free for users" goal.
 | `options.html/js` | Provider picker (Gemini / Claude / Chrome built-in), per-provider keys + model dropdowns, Nano download button, default search intent (`chrome.storage.local`). See [options.md](options.md). |
 | `popup.html/js` | Toolbar popup: trigger a scan / open settings; signed out it shows only "Sign in to start". |
 | `test/` | Node regression scripts (no framework): `./test/run-all.sh` or `node test/<name>.test.js`. Gemini grounding-429 / 503 ladder / in-stream errors, usage ledger, tiers (account, quota, ads), cloud provider. `test/package.test.sh` checks the store zip. `test/harness/` is the stubbed-`chrome.*` DOM harness for the panel, options page and popup, plus `showcase.html` and `promo.html` for the images (see its README). |
-| `icons/` | Extension logo (violet circle + star + hook) at 16/32/48/128 px, generated from the source PNG in the project root (`Code_Generated_Image.png`, padded to a transparent square). |
+| `icons/` | Extension logo (violet circle + star + hook; the website has since moved to a new lens-and-hook tile in `site/favicon.svg`, and the extension icons haven't been switched yet) at 16/32/48/128 px, generated from the source PNG in the project root (`Code_Generated_Image.png`, padded to a transparent square). |
 
 ### Data flow
 
