@@ -22,7 +22,7 @@ product mockup and the lens-and-hook logo, which the extension uses too (see
 [site.md](site.md)). The Web Store listing is drafted in
 [store-listing.md](store-listing.md), and `scripts/package.sh` builds the
 upload. What's left is owner-only (Paddle live, key rotation, Gemini credits,
-Web Store account): [launch-checklist.md](launch-checklist.md). Provider is picked in Settings; new installs
+Web Store account): the ordered list is [publish-todo.md](publish-todo.md), with details in [launch-checklist.md](launch-checklist.md). Provider is picked in Settings; new installs
 default to **Gemini** (free key), existing installs with an Anthropic key stay
 on **Claude**. Two-tier scoring:
 

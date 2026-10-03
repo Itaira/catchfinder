@@ -4,6 +4,8 @@ What's left between the current build (Paddle sandbox, unpublished) and a public
 Chrome Web Store launch with paid Pro. Most of these are owner-only steps in
 outside dashboards. Tick them off here as they're done.
 
+The short, ordered version is [publish-todo.md](publish-todo.md).
+
 Related: [store-listing.md](store-listing.md) (what to paste into the Web Store),
 [backend.md](backend.md) (secrets, deploy commands, Paddle setup),
 [main.md](main.md).
