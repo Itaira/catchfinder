@@ -77,7 +77,9 @@ a { color: inherit; }
 }
 .kicker { font-size: clamp(18px, 2vw, 22px); color: var(--text-2); margin: 0 0 34px; }
 .cta-row { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
-.cta-row .btn { border-radius: 999px; padding: 15px 24px; }
+.cta-row .btn { border-radius: 999px; padding: 0 26px; height: 58px; }
+.btn-stack { flex-direction: column; justify-content: center; gap: 4px; padding-top: 10px; padding-bottom: 10px; }
+.btn-stack small { font-size: 11.5px; font-weight: 500; line-height: 1; letter-spacing: 0.04em; opacity: 0.8; }
 .soon { font-size: 13.5px; color: var(--muted); margin: 18px 0 0; }
 .link-arrow { color: var(--text-2); text-decoration: none; font-weight: 500; }
 .link-arrow:hover { color: var(--text); }
