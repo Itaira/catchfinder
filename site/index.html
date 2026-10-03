@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Catch Finder — the real deals in your Marketplace search</title>
+  <title>Catch Finder — hunt the best deals on Marketplace</title>
   <meta name="description" content="A Chrome extension that ranks every listing in a Facebook Marketplace search by how good a deal it is, checks the photos for flaws, and answers your questions about any listing." />
-  <link rel="icon" href="logo.png" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
+  <script src="main.js" defer></script>
 </head>
 <body>
   <header class="site-head">
@@ -23,23 +26,54 @@
 
   <main>
     <section class="hero">
-      <div class="wrap">
-        <div>
-          <p class="eyebrow">A Chrome extension for Facebook Marketplace</p>
-          <h1>The real deals in your search, <em>first.</em></h1>
-          <p class="lede">Catch Finder reads every listing in a Marketplace search, compares each asking price with what the item costs new, and puts the genuine bargains on top, with a one-line reason for every score.</p>
-          <div class="cta-row">
-            <a class="btn btn-primary" href="#pricing" id="install">Get Catch Finder, free</a>
-            <a class="link-arrow" href="#how">See how it works →</a>
-          </div>
-          <p class="soon">Coming soon to the Chrome Web Store.</p>
-          <ul class="facts">
-            <li>Free plan</li>
-            <li>No credit card</li>
-            <li>Hebrew and English listings</li>
-          </ul>
+      <div class="hero-bg" aria-hidden="true">
+      <img class="float l1" src="img/photos/armchair.jpg" alt="" />
+      <img class="float l2" src="img/photos/guitar.jpg" alt="" />
+      <img class="float l3" src="img/photos/lamp.jpg" alt="" />
+      <img class="float r1" src="img/photos/kayak.jpg" alt="" />
+      <img class="float r2" src="img/photos/headphones.jpg" alt="" />
+      <img class="float r3" src="img/photos/bike.jpg" alt="" />
+      </div>
+      <div class="wrap hero-copy">
+        <p class="pill"><span class="pill-dot"></span>Chrome extension for Facebook Marketplace</p>
+        <h1><em>Hunt</em> the best deals<br />with Catch Finder.</h1>
+        <p class="kicker">Don't be the one who overpays.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#pricing" id="install">Get Catch Finder, free</a>
+          <a class="btn btn-ghost" href="#how">See how it works</a>
         </div>
-        <div class="shot"><img src="img/panel-results.png" alt="The Catch Finder panel listing a Marketplace search ranked by deal score: a ₪450 city bike scored 93 with its new price of ₪1,400." width="800" height="1600" /></div>
+        <p class="soon">Free plan · No credit card · Coming soon to the Chrome Web Store</p>
+      </div>
+      <div class="wrap">
+        <div class="mockup" role="img" aria-label="A Marketplace search in Chrome with the Catch Finder panel open on the right, ranking the listings by deal score.">
+          <div class="mk-bar"><span></span><span></span><span></span><div class="mk-url">facebook.com/marketplace/telaviv/search?query=vintage</div></div>
+          <div class="mk-body">
+            <div class="mk-page">
+              <p class="mk-title">Search results <small>Tel Aviv · within 40 km</small></p>
+              <div class="mk-grid">
+                <div class="mk-card"><img src="img/photos/bike.jpg" alt="" loading="lazy" /><b>₪450</b><span>City bike, 21 speeds, red</span><small>Tel Aviv</small></div>
+                <div class="mk-card"><img src="img/photos/sofa.jpg" alt="" loading="lazy" /><b>₪900</b><span>Lounge sofa set, 3 pieces</span><small>Ramat Gan</small></div>
+                <div class="mk-card"><img src="img/photos/guitar.jpg" alt="" loading="lazy" /><b>₪380</b><span>Acoustic guitar, solid top</span><small>Holon</small></div>
+                <div class="mk-card"><img src="img/photos/armchair.jpg" alt="" loading="lazy" /><b>₪650</b><span>Vintage armchair, brocade</span><small>Jaffa</small></div>
+                <div class="mk-card"><img src="img/photos/headphones.jpg" alt="" loading="lazy" /><b>₪220</b><span>Over-ear headphones</span><small>Tel Aviv</small></div>
+                <div class="mk-card"><img src="img/photos/phone.jpg" alt="" loading="lazy" /><b>₪1,350</b><span>Smartphone 128GB, unlocked</span><small>Herzliya</small></div>
+                <div class="mk-card"><img src="img/photos/espresso.jpg" alt="" loading="lazy" /><b>₪600</b><span>Espresso machine</span><small>Givatayim</small></div>
+                <div class="mk-card"><img src="img/photos/lamp.jpg" alt="" loading="lazy" /><b>₪480</b><span>Copper floor lamp</span><small>Tel Aviv</small></div>
+                <div class="mk-card"><img src="img/photos/kayak.jpg" alt="" loading="lazy" /><b>₪2,300</b><span>Sit-on-top kayak</span><small>Netanya</small></div>
+                <div class="mk-card"><img src="img/thumbs/camera.jpg" alt="" loading="lazy" /><b>₪720</b><span>Twin-lens film camera</span><small>Tel Aviv</small></div>
+                <div class="mk-card"><img src="img/thumbs/typewriter.jpg" alt="" loading="lazy" /><b>₪350</b><span>Vintage typewriter</span><small>Bat Yam</small></div>
+                <div class="mk-card"><img src="img/thumbs/stereo.jpg" alt="" loading="lazy" /><b>₪800</b><span>Stereo with turntable</span><small>Rishon LeZion</small></div>
+              </div>
+            </div>
+            <div class="mk-panel"><img src="img/panel-results.png" alt="" width="800" height="1600" /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="statement" aria-label="What Catch Finder does">
+      <div class="wrap">
+        <p class="reveal-words">Catch Finder assesses every listing in your search and hunts down the best, the rare and the undervalued, so you land the best deal on exactly what you're looking for.</p>
       </div>
     </section>
 

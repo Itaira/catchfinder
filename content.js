@@ -196,6 +196,12 @@
   const SITE_URL = "https://catchfinder.vercel.app";
   // Google's "G" mark for the sign-in button (Google sign-in branding).
   const GOOGLE_G = '<svg class="cf-gate-g" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  // The Catch Finder mark (icons/logo.svg): lens + hook + sparkle on a violet tile.
+  const LOGO = (w) =>
+    `<svg class="cf-logo" viewBox="0 0 64 64" width="${w}" height="${w}" aria-hidden="true"><defs><linearGradient id="cf-logo-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B457F0"/><stop offset="1" stop-color="#A242E2"/></linearGradient></defs>` +
+    `<rect width="64" height="64" rx="15" fill="url(#cf-logo-g)"/><circle cx="27.5" cy="27.5" r="14" fill="none" stroke="#fff" stroke-width="7"/>` +
+    `<path d="M37.4 37.4 L45.5 45.5 C48.6 48.6 53 47 52.6 42.6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M27.5 20.3 Q27.5 27.5 34.7 27.5 Q27.5 27.5 27.5 34.7 Q27.5 27.5 20.3 27.5 Q27.5 27.5 27.5 20.3Z" fill="#fff"/></svg>`;
   const icons = {
     target: (w) => svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>', w),
     gear: (w) => svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', w),
@@ -245,7 +251,7 @@
     panel.innerHTML = `
       <div class="cf-header">
         <div class="cf-brand">
-          <span class="cf-brand-icon">${icons.target(18)}</span>
+          <span class="cf-brand-icon">${LOGO(20)}</span>
           <span class="cf-brand-name">Catch Finder</span>
         </div>
         <div class="cf-head-btns">
@@ -281,7 +287,7 @@
       <div class="cf-account" id="cf-account"></div>
       <div class="cf-gate" id="cf-gate" hidden>
         <div class="cf-gate-card">
-          <span class="cf-gate-mark">${icons.target(30)}</span>
+          <span class="cf-gate-mark">${LOGO(44)}</span>
           <h2 class="cf-gate-title">Find the real deals</h2>
           <p class="cf-gate-text">Catch Finder ranks every listing in a Marketplace search by how good a deal it is. Sign in to start — the Free plan costs nothing.</p>
           <button class="cf-gate-signin" type="button">${GOOGLE_G}<span>Sign in with Google</span></button>
@@ -333,7 +339,7 @@
     };
 
     // Floating re-open tab
-    const tab = el("div", "cf-tab", icons.target(20));
+    const tab = el("div", "cf-tab", LOGO(24));
     tab.title = "Open Catch Finder";
     tab.onclick = () => togglePanel(true);
     document.body.appendChild(tab);
