@@ -18,8 +18,8 @@ is deployed (Supabase project `zxegjyulrbgxnnremnvl`, Paddle **sandbox**); the
 billing loop is proven end to end in sandbox. The public website
 (https://catchfinder.vercel.app: landing page, Privacy, Terms, Refunds,
 checkout) is live. It has a centered "*Hunt* the best deals" hero with a
-product mockup and a new lens-and-hook logo (`site-hero` branch, deployed,
-not yet merged to `main`; see [site.md](site.md)). The Web Store listing is drafted in
+product mockup and the lens-and-hook logo, which the extension uses too (see
+[site.md](site.md)). The Web Store listing is drafted in
 [store-listing.md](store-listing.md), and `scripts/package.sh` builds the
 upload. What's left is owner-only (Paddle live, key rotation, Gemini credits,
 Web Store account): [launch-checklist.md](launch-checklist.md). Provider is picked in Settings; new installs
@@ -72,7 +72,7 @@ Bring-your-own-key + Gemini free tier covers the "free for users" goal.
 | `options.html/js` | Provider picker (Gemini / Claude / Chrome built-in), per-provider keys + model dropdowns, Nano download button, default search intent (`chrome.storage.local`). See [options.md](options.md). |
 | `popup.html/js` | Toolbar popup: trigger a scan / open settings; signed out it shows only "Sign in to start". |
 | `test/` | Node regression scripts (no framework): `./test/run-all.sh` or `node test/<name>.test.js`. Gemini grounding-429 / 503 ladder / in-stream errors, usage ledger, tiers (account, quota, ads), cloud provider. `test/package.test.sh` checks the store zip. `test/harness/` is the stubbed-`chrome.*` DOM harness for the panel, options page and popup, plus `showcase.html` and `promo.html` for the images (see its README). |
-| `icons/` | Extension logo (violet circle + star + hook; the website has since moved to a new lens-and-hook tile in `site/favicon.svg`, and the extension icons haven't been switched yet) at 16/32/48/128 px, generated from the source PNG in the project root (`Code_Generated_Image.png`, padded to a transparent square). |
+| `icons/` | Extension icons at 16/32/48/128 px: the Catch Finder mark, a violet tile (#B457F0 → #A242E2) with a white lens whose handle ends in a fishing hook, and a sparkle inside. They're rendered from `brand/logo.svg` (and `brand/logo-store.svg`, which pads the 128 px icon per Web Store guidance) with `node scripts/render-svg.mjs`. The same mark is inlined in `content.js` (`LOGO()`) for the panel header, the sign-in gate and the collapsed side tab, and used as the website favicon. |
 
 ### Data flow
 
