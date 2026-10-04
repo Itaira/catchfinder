@@ -17,9 +17,11 @@ $4.99/month through Paddle (merchant of record, no trial). See
 is deployed (Supabase project `zxegjyulrbgxnnremnvl`, Paddle **sandbox**); the
 billing loop is proven end to end in sandbox. The public website
 (https://catchfinder.vercel.app: landing page, Privacy, Terms, Refunds,
-checkout) is live. It has a centered "*Hunt* the best deals" hero with a
-product mockup and the lens-and-hook logo, which the extension uses too (see
-[site.md](site.md)). The Web Store listing is drafted in
+checkout) is live. Its design is light, white and violet, Apple-like and modeled on
+nomadpoint.app. It has frosted-glass surfaces, a floating pill nav, a split
+hero with a rotating headline line next to the real panel, and sticky feature
+sections that blur in as they scroll. The lens-and-hook logo is shared with the
+extension (see [site.md](site.md)). The Web Store listing is drafted in
 [store-listing.md](store-listing.md), and `scripts/package.sh` builds the
 upload. What's left is owner-only (Paddle live, key rotation, Gemini credits,
 Web Store account): the ordered list is [publish-todo.md](publish-todo.md), with details in [launch-checklist.md](launch-checklist.md). Provider is picked in Settings; new installs
