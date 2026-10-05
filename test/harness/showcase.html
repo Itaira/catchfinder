@@ -33,17 +33,23 @@
 </div>
 <div id="grid"></div>
 <script>
-// ?state=results|list|catch|chat|pro|signin  ·  ?panelOnly=1 hides the caption (site images).
+// ?state=results|list|catch|chat|pro|signin|demo  ·  ?panelOnly=1 hides the caption (site images).
+// demo loops four searches forever (typed hunt, scan, results) for the site's
+// hero video; scripts/record-demo.mjs records one lap.
 const params = new URLSearchParams(location.search);
 const STATE = params.get("state") || "results";
-if (params.has("panelOnly")) document.body.classList.add("panel-only");
+if (params.has("panelOnly") || STATE === "demo") document.body.classList.add("panel-only");
+// The scan's scroll loop waits SCROLL_PAUSE (1.5 s) per step until the grid
+// stops growing; the demo shortens that wait so a scan takes ~2 s, not ~8 s.
+if (STATE === "demo") { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 1500 ? 180 : ms, ...a); }
 const CAPTIONS = {
   results: ["Every listing, <em>ranked</em> by how good a deal it is", "Scan a Marketplace search and see the catches first, with the reason and the price new."],
   list:    ["Every listing, <em>ranked</em> by how good a deal it is", "Scan a Marketplace search and see the catches first, with the reason and the price new."],
   catch:   ["Check the photos <em>before</em> you message", "Deep inspect reads the listing's photos and lists the flaws it finds."],
   chat:    ["Ask anything about a listing", "What to ask the seller, a fair offer, known issues with the model."],
   pro:     ["Pro: no key, no ads, <em>no daily cap</em>", "Sign in with Google and upgrade for $4.99 a month. Cancel anytime."],
-  signin:  ["Free to start", "Sign in with Google, add your own free Gemini key, and scan up to 250 listings a day."]
+  signin:  ["Free to start", "Sign in with Google, add your own free Gemini key, and scan up to 250 listings a day."],
+  demo:    ["", ""]
 };
 document.getElementById("cap-h").innerHTML = CAPTIONS[STATE][0];
 document.getElementById("cap-p").textContent = CAPTIONS[STATE][1];
@@ -63,14 +69,41 @@ const L = [
   ["stereo", "Stereo system with turntable", "₪800", "Rishon LeZion", 31, "Overpriced", "Used", "Close to new price for a dated all-in-one unit.", false, "₪900"],
   ["kayak", "Sit-on-top kayak with paddle", "₪2,300", "Netanya", 22, "Overpriced", "Good", "Almost the new price; no discount for the scuffs.", false, "₪2,400"]
 ];
-const BY_TITLE = Object.fromEntries(L.map((r) => [r[1], r]));
+// The demo's searches: what gets typed into the hunt box, and what the
+// Marketplace grid holds for it (same row shape as L).
+const DEMO = [
+  ["commuter bike", [
+    ["bike", "City bike, 21 speeds, red", "₪450", "Tel Aviv", 93, "Great deal", "Good", "Under a third of the new price; frame and tyres look solid.", true, "₪1,400"],
+    ["fixie", "Single-speed bike, matte black", "₪520", "Jaffa", 81, "Great deal", "Good", "Light and low-maintenance for city rides, at 40% of new.", false, "₪1,300"],
+    ["roadbike", "Steel road bike, 56 cm frame", "₪2,900", "Ramat Gan", 47, "Fair", "Like new", "A fair price for the frame, but more bike than a commute needs.", false, "₪4,800"]]],
+  ["film camera", [
+    ["slr", "Ricoh 35mm SLR with 50mm lens", "₪480", "Tel Aviv", 90, "Great deal", "Good", "Working SLRs with a lens usually sell for ₪800+; ask about the light seals.", true, "?"],
+    ["camera", "Twin-lens film camera with case", "₪720", "Florentin", 74, "Good deal", "Good", "Below typical collector prices; ask whether the shutter was serviced.", false, "₪1,600"],
+    ["polaroid", "Polaroid Land Camera, untested", "₪350", "Holon", 36, "Overpriced", "Used", "Untested, and film for it is hard to find; most sell under ₪200.", false, "?"]]],
+  ["espresso machine", [
+    ["espresso", "Espresso machine with steam wand", "₪600", "Givatayim", 88, "Great deal", "Good", "60% below new and the group head looks clean.", true, "₪1,500"],
+    ["capsule", "Nespresso Essenza Mini + frother", "₪260", "Herzliya", 72, "Good deal", "Like new", "The bundle with the milk frother is about half of retail.", false, "₪590"],
+    ["grinder", "Commercial burr coffee grinder", "₪1,900", "Petah Tikva", 52, "Fair", "Used", "Fair for a commercial grinder; the burrs may need replacing.", false, "₪3,200"]]],
+  ["mid-century armchair", [
+    ["loungechair", "Bentwood lounge chair, birch", "₪1,100", "Tel Aviv", 92, "Great deal", "Good", "Bentwood designs like this resell for ₪3,000+; check the laminate for cracks.", true, "₪4,500"],
+    ["rocker", "Rocking chair with webbed seat", "₪700", "Ra'anana", 76, "Good deal", "Good", "Solid wood frame, and the webbing looks recently replaced.", false, "₪1,900"],
+    ["armchair", "Vintage armchair, yellow brocade", "₪650", "Jaffa", 58, "Fair", "Good", "Fair for a period piece; the upholstery looks intact.", false, "?"]]]
+];
+let BY_TITLE = {};
 const grid = document.getElementById("grid");
-L.forEach((r, i) => {
-  const a = document.createElement("a");
-  a.href = "/marketplace/item/" + (510000 + i) + "/";
-  a.innerHTML = `<img src="/site/img/thumbs/${r[0]}.jpg" alt=""><div>${r[2]}</div><div>${r[1]}</div><div>${r[3]}</div>`;
-  grid.appendChild(a);
-});
+function setGrid(rows, base = 510000) {
+  BY_TITLE = Object.fromEntries(rows.map((r) => [r[1], r]));
+  grid.innerHTML = "";
+  rows.forEach((r, i) => {
+    const a = document.createElement("a");
+    a.href = "/marketplace/item/" + (base + i) + "/";
+    a.innerHTML = `<img src="/site/img/thumbs/${r[0]}.jpg" alt=""><div>${r[2]}</div><div>${r[1]}</div><div>${r[3]}</div>`;
+    grid.appendChild(a);
+  });
+}
+setGrid(STATE === "demo" ? DEMO[DEMO.length - 1][1] : L);
+// Preload every demo photo so no card paints before its thumbnail.
+if (STATE === "demo") DEMO.forEach(([, rows]) => rows.forEach((r) => { new Image().src = `/site/img/thumbs/${r[0]}.jpg`; }));
 
 // chrome.* stub (same shape as index.html), with realistic rank/inspect/chat replies.
 const store = { cf_maxListings: 25, cf_skipPlaceholder: true };
@@ -90,8 +123,9 @@ window.chrome = {
           if (msg.cmd === "status") return setTimeout(() => emit({ type: "result", data: { ready: true, label: "Catch Finder Cloud" } }), 10);
           if (msg.cmd === "rank") {
             const out = msg.listings.map((l) => { const r = BY_TITLE[l.title] || []; return { ...l, score: r[4] || 50, verdict: r[5], condition: r[6], reason: r[7], is_catch: !!r[8], retail: r[9] }; });
-            setTimeout(() => emit({ type: "progress", done: out.length, total: out.length }), 200);
-            setTimeout(() => emit({ type: "result", data: { listings: out, partial: false, scored: out.length, total: out.length } }), 400);
+            const slow = STATE === "demo" ? 3 : 1; // let the "Scoring…" state show in the video
+            setTimeout(() => emit({ type: "progress", done: out.length, total: out.length }), 200 * slow);
+            setTimeout(() => emit({ type: "result", data: { listings: out, partial: false, scored: out.length, total: out.length } }), 400 * slow);
           }
           if (msg.cmd === "inspect") {
             setTimeout(() => emit({ type: "result", data: { is_catch: true, confidence: "high", condition_grade: "Good", photoCount: 5,
@@ -127,6 +161,7 @@ async function run() {
   await until(() => $(".cf-panel.cf-open"));
   if (STATE === "signin") { document.body.dataset.ready = "1"; return; }
   await until(() => $("#cf-scan") && !$("#cf-scan").disabled);
+  if (STATE === "demo") return demo();
   $("#cf-scan").click();
   await until(() => /Done/.test(($("#cf-status") || {}).textContent || ""), 200);
   if (STATE === "catch") {
@@ -151,6 +186,46 @@ async function run() {
     if (cards[3]) list.scrollTop = cards[3].offsetTop - list.offsetTop - 8;
   }
   document.body.dataset.ready = "1";
+}
+
+// Demo loop. Scans the last search once off-camera, then repeats: erase the
+// hunt box, type the next search, scan, hold on the results. window.__laps
+// gets a wall-clock time (s) each time the loop is back at the start state
+// (last search's results, list at the top), so one lap loops seamlessly.
+async function demo() {
+  const $ = (s) => document.querySelector(s);
+  const input = $("#cf-intent"), list = $("#cf-list");
+  const done = () => /Done/.test(($("#cf-status") || {}).textContent || "");
+  const scan = async () => {
+    const btn = $("#cf-scan");
+    btn.style.transition = "transform 0.12s ease"; btn.style.transform = "scale(0.97)";
+    await sleep(130); btn.style.transform = "";
+    btn.click();
+    await sleep(50);
+    await until(done, 200);
+  };
+  const setText = (v) => { input.value = v; input.dispatchEvent(new Event("input", { bubbles: true })); };
+  const last = DEMO[DEMO.length - 1];
+  const hold = async () => { await sleep(1500); list.scrollTo({ top: 150, behavior: "smooth" }); await sleep(1400); };
+  setText(last[0]);
+  await scan();
+  input.focus();
+  await hold();
+  window.__laps = [];
+  document.body.dataset.ready = "1";
+  for (let i = 0; ; i = (i + 1) % DEMO.length) {
+    if (i === 0) window.__laps.push(Date.now() / 1000);
+    const [q, rows] = DEMO[i];
+    await sleep(500);
+    list.scrollTo({ top: 0, behavior: "smooth" });
+    for (let n = input.value.length; n > 0; n--) { setText(input.value.slice(0, n - 1)); await sleep(28); }
+    await sleep(250);
+    for (let n = 1; n <= q.length; n++) { setText(q.slice(0, n)); await sleep(70 + (n * 37) % 45); }
+    setGrid(rows, 520000 + i * 10);
+    await sleep(350);
+    await scan();
+    await hold();
+  }
 }
 run();
 </script>

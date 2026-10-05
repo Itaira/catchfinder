@@ -17,7 +17,9 @@ python3 -m http.server 8765 --bind 127.0.0.1   # from the repo root
 - `http://127.0.0.1:8765/test/harness/popup-stub.html` — toolbar popup.
 - `http://127.0.0.1:8765/test/harness/showcase.html?state=results|list|catch|chat|pro|signin`
   — the panel with a caption column, used by `scripts/screenshots.mjs` for
-  the store and site images (`&panelOnly=1` hides the caption).
+  the store and site images (`&panelOnly=1` hides the caption). `?state=demo` loops four
+  searches forever (types the hunt, scans, holds on the results) for
+  `scripts/record-demo.mjs`.
 - `http://127.0.0.1:8765/test/harness/promo.html` — the 440×280 promo tile.
 
 Each `t*-asserts.js` returns `{ pass: [...], fail: [...] }`. Run one in the
