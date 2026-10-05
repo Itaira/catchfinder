@@ -1,4 +1,5 @@
-// Landing-page motion: the header gains a shadow once you scroll, rotating
+// Landing-page motion: the header blends into the page at the top and turns
+// into a floating pill once you scroll, the hero video loops, rotating
 // words in headlines, sticky feature "films" that blur in and out as they
 // scroll past, the statement's words lighting up, and blocks fading up as
 // they enter. Without JS (or with reduced motion) everything is simply visible.
@@ -8,9 +9,13 @@
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-  // Header: a stronger shadow once the page moves.
+  // Header: transparent and full width at the very top, a pill once the page moves.
   const head = document.querySelector(".site-head");
-  const onHead = () => head && head.classList.toggle("scrolled", scrollY > 8);
+  const onHead = () => head && head.classList.toggle("floating", scrollY > 8);
+
+  // Hero video: with reduced motion, hold on the poster instead of looping.
+  const demo = document.querySelector(".device video");
+  if (demo && reduced) { demo.removeAttribute("autoplay"); demo.pause(); }
 
   // Rotating words: cycle the spans inside each .rotator. A film with a
   // provider picker selects the option that matches the current word.

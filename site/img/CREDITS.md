@@ -18,3 +18,16 @@ found via Openverse; attribution is not required and is kept here as a record.
 | `thumbs/camera.jpg` | Wilfredo Rafael Rodriguez Hernandez | https://commons.wikimedia.org/w/index.php?curid=100050615 (cc0) |
 | `thumbs/stereo.jpg` | Guroadrunner | https://commons.wikimedia.org/w/index.php?curid=19390867 (cc0) |
 | `thumbs/kayak.jpg` | cogdogblog | https://www.flickr.com/photos/37996646802@N01/3479321302 (cc0) |
+
+Added for the hero video (`demo.mp4`, recorded from `showcase.html?state=demo`), also CC0 via Openverse:
+
+| File | Creator | Source |
+|---|---|---|
+| `thumbs/roadbike.jpg` | sixthxenz | https://www.flickr.com/photos/45835554@N00/33261470931 (cc0) |
+| `thumbs/fixie.jpg` | Daquella manera | https://www.flickr.com/photos/62518311@N00/42703109882 (cc0) |
+| `thumbs/slr.jpg` | Tim Sullivan | https://stocksnap.io/photo/classic-camera-XUADXAX39Y (cc0) |
+| `thumbs/polaroid.jpg` | Austin Prock | https://stocksnap.io/photo/polaroid-camera-E6RVU5RNJ9 (cc0) |
+| `thumbs/capsule.jpg` | shop8447 | https://www.flickr.com/photos/185514373@N06/49061744637 (cc0) |
+| `thumbs/grinder.jpg` | Freestocks.org | https://stocksnap.io/photo/espresso-machine-4GO4VAB14Z (cc0) |
+| `thumbs/loungechair.jpg` | None | https://www.rawpixel.com/image/9079451/alvar-aaltos-lounge-chair (cc0) |
+| `thumbs/rocker.jpg` | None | https://www.rawpixel.com/image/9079511/ralph-earl-rapsons-rocker-chair (cc0) |

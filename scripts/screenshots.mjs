@@ -7,6 +7,8 @@
 //
 // Outputs: site/img/store-<state>.png (1280×800) and
 //          site/img/panel-<state>.png (the 400-px panel only, at 2x = 800×1600).
+// The panel floats 12 px in from the top/right edges at 100vh - 24 px tall, so
+// the panel image is captured from a 824-px-tall viewport, clipped to the panel.
 import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -76,6 +78,11 @@ for (const state of STATES) {
   await sleep(400); // let images/fonts paint
   const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
   writeFileSync(join(tmp, `${state}.png`), Buffer.from(data, "base64"));
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 824, deviceScaleFactor: 2, mobile: false });
+  await sleep(400);
+  const panel = await send("Page.captureScreenshot", { format: "png", clip: { x: 1280 - 12 - 400, y: 12, width: 400, height: 800, scale: 1 } });
+  writeFileSync(join(ROOT, "site", "img", `panel-${state}.png`), Buffer.from(panel.data, "base64"));
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
   console.log("captured", state);
 }
 ws.close();
@@ -87,9 +94,9 @@ tmp, root = sys.argv[1], sys.argv[2]
 for s in ${JSON.stringify(STATES)}:
     im = Image.open(f"{tmp}/{s}.png").convert("RGB")           # 2560x1600
     im.resize((1280, 800), Image.LANCZOS).save(f"{root}/site/img/store-{s}.png", optimize=True)
-    w, h = im.size
-    im.crop((w - 800, 0, w, h)).save(f"{root}/site/img/panel-{s}.png", optimize=True)
-    print(f"store-{s}.png 1280x800 · panel-{s}.png 800x{h}")
+    p = Image.open(f"{root}/site/img/panel-{s}.png").convert("RGB")
+    p.save(f"{root}/site/img/panel-{s}.png", optimize=True)
+    print(f"store-{s}.png 1280x800 · panel-{s}.png {p.size[0]}x{p.size[1]}")
 `, tmp, ROOT], { stdio: "inherit" });
 rmSync(tmp, { recursive: true, force: true });
 await cleanup();
