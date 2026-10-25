@@ -438,6 +438,7 @@
     else if (back.mode === "chat" && back.listing) openChat(back.listing);
     else { render(); listEl.scrollTop = back.scrollTop; if (back.status) setStatus(back.status); }
   }
+  const PRO_UNLOCKED = "All Pro features are unlocked: no daily cap, no ads, up to 250 listings per scan. Scans use the AI key from Settings.";
   async function showProfile() {
     setMode("profile");
     setStatus("Account");
@@ -460,15 +461,22 @@
             <div><div class="cf-profile-name">${esc(acc.name || acc.email)}</div><div class="cf-profile-email">${esc(acc.email)}</div></div>
             <span class="cf-acc-badge ${q.pro ? "cf-acc-pro" : ""}">${q.pro ? "PRO" : "FREE"}</span>
           </div>
-          ${q.pro
+          ${CF_TIERS.isCloud()
             ? `<button class="cf-profile-btn cf-profile-manage">Manage subscription</button>
                ${acc.currentPeriodEnd ? `<div class="cf-profile-note">Renews ${esc(new Date(acc.currentPeriodEnd).toLocaleDateString())}</div>` : ""}`
+            : q.pro
+            ? `<div class="cf-profile-note">${PRO_UNLOCKED}</div>`
             : acc.sessionExpired
               ? `<div class="cf-profile-note cf-profile-expired">Your Pro session expired — sign in again to continue.</div>
                  <button class="cf-profile-btn cf-profile-primary cf-profile-signin">Sign in with Google</button>`
               : `<button class="cf-profile-btn cf-profile-primary cf-profile-upgrade">Upgrade to Pro — $4.99 / month</button>
                  <div class="cf-profile-note"><a href="#" class="cf-profile-refresh">Already paid? Refresh status</a></div>`}
           <button class="cf-profile-btn cf-profile-signout">Sign out</button>
+        </div>`
+      : q.pro ? `
+        <div class="cf-profile-card">
+          <div class="cf-profile-pitch-title">Catch Finder Pro</div>
+          <div class="cf-profile-note">${PRO_UNLOCKED}</div>
         </div>`
       : `
         <div class="cf-profile-card">

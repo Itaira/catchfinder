@@ -14,7 +14,7 @@ function makeCtx(store) {
   };
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(root, "tiers.js"), "utf8"), ctx, { filename: "tiers.js" });
+  vm.runInContext(fs.readFileSync(path.join(root, "tiers.js"), "utf8").replace("const ALL_PRO = true;", "const ALL_PRO = false;") /* Free-tier logic */, ctx, { filename: "tiers.js" });
   return ctx;
 }
 (async () => {

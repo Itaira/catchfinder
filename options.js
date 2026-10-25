@@ -131,12 +131,13 @@ document.getElementById("nanoDownload").addEventListener("click", downloadNano);
 
 // ---- Load / save -------------------------------------------------------------
 
-// ---- Tier (Pro dims the picker; Free gets the settings ad slot) --------------
+// ---- Tier (Cloud dims the picker; Free gets the settings ad slot) ------------
 
 function applyTier() {
   const pro = CF_TIERS.isPro();
-  document.getElementById("providers").classList.toggle("dimmed", pro);
-  document.getElementById("proNote").style.display = pro ? "" : "none";
+  const cloud = CF_TIERS.isCloud();
+  document.getElementById("providers").classList.toggle("dimmed", cloud);
+  document.getElementById("proNote").style.display = cloud ? "" : "none";
   CF_TIERS.ads.unmountAll();
   if (!pro) {
     CF_TIERS.ads.mountAd("settings", document.getElementById("settings-ad"), {

@@ -40,14 +40,19 @@ const CF_TIERS = (() => {
     devTier = cf_devTier === "pro" ? "pro" : "";
     return account();
   }
-  // The single tier check. A Pro account counts only while it holds a proxy
-  // token (the worker's resolveProvider() applies the same rule, so the UI
-  // and the provider never disagree); the dev flag only ever upgrades.
-  function isPro() { return devTier === "pro" || (cached.tier === "pro" && !!cached.token); }
+  // Everyone gets the Pro tier (no daily cap, no ads, the largest scan size)
+  // on their own provider key. Flip to false to bring back the Free limits.
+  const ALL_PRO = true;
+  // A paid Pro account holding a proxy token — the only case the worker's
+  // resolveProvider() routes to Catch Finder Cloud (same rule, so the UI and
+  // the provider never disagree).
+  function isCloud() { return cached.tier === "pro" && !!cached.token; }
+  // The single tier check; ALL_PRO and the dev flag only ever upgrade.
+  function isPro() { return ALL_PRO || devTier === "pro" || isCloud(); }
   // `sessionExpired`: a Pro account whose token was cleared (401) — the
   // profile view asks for a fresh sign-in instead of offering an upgrade.
   function account() {
-    return { ...cached, tier: isPro() ? "pro" : "free", sessionExpired: cached.tier === "pro" && !cached.token && devTier !== "pro" };
+    return { ...cached, tier: isPro() ? "pro" : "free", sessionExpired: !ALL_PRO && cached.tier === "pro" && !cached.token && devTier !== "pro" };
   }
   // Signed in = holding a session token. The dev Pro flag deliberately
   // doesn't count.
@@ -166,7 +171,7 @@ const CF_TIERS = (() => {
 
   return {
     FREE_DAILY_LISTINGS, MAX_LISTINGS, MAX_CHOICES_FREE, MAX_CHOICES_PRO, DEFAULT_MAX,
-    load, isPro, isSignedIn, isGated, account, onChange, signOut, quota, ads
+    ALL_PRO, load, isPro, isCloud, isSignedIn, isGated, account, onChange, signOut, quota, ads
   };
 })();
 // Also reachable as a global property (node vm tests load this file into a

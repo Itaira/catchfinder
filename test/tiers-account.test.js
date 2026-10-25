@@ -1,7 +1,9 @@
 // CF_TIERS account state: default free, pro from cf_account, dev override, change events.
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
-function makeCtx(store) {
+// allPro: keep tiers.js's ALL_PRO switch as shipped; otherwise force it off
+// so the Free-tier rules below stay covered.
+function makeCtx(store, allPro = false) {
   const listeners = [];
   const ctx = {
     console, setTimeout, clearTimeout, Date, Intl,
@@ -14,7 +16,7 @@ function makeCtx(store) {
   };
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(root, "tiers.js"), "utf8"), ctx, { filename: "tiers.js" });
+  vm.runInContext(fs.readFileSync(path.join(root, "tiers.js"), "utf8").replace("const ALL_PRO = true;", allPro ? "const ALL_PRO = true;" : "const ALL_PRO = false;"), ctx, { filename: "tiers.js" });
   return ctx;
 }
 module.exports = { makeCtx };
@@ -67,6 +69,14 @@ if (require.main === module) (async () => {
   const st2 = {}; c = makeCtx(st2); await c.CF_TIERS.load();
   await c.chrome.storage.local.set({ cf_account: { tier: "free", email: "a@b.c", token: "t" } });
   checks["isSignedIn follows storage changes"] = c.CF_TIERS.isSignedIn() === true;
+
+  c = makeCtx({}, true);
+  await c.CF_TIERS.load();
+  checks["ALL_PRO: signed out is Pro, not cloud"] = c.CF_TIERS.ALL_PRO === true && c.CF_TIERS.isPro() === true
+    && c.CF_TIERS.account().tier === "pro" && c.CF_TIERS.isCloud() === false && c.CF_TIERS.account().sessionExpired === false;
+  c = makeCtx({ cf_account: { tier: "pro", email: "a@b.c", token: "t" } }, true);
+  await c.CF_TIERS.load();
+  checks["ALL_PRO: paid account with token is cloud"] = c.CF_TIERS.isCloud() === true;
 
   checks["constants"] = c.CF_TIERS.FREE_DAILY_LISTINGS === 250 && c.CF_TIERS.DEFAULT_MAX === 150
     && c.CF_TIERS.MAX_CHOICES_FREE.join() === "25,50,100,150" && c.CF_TIERS.MAX_CHOICES_PRO.join() === "25,50,100,150,250";
