@@ -49,10 +49,14 @@ const CF_TIERS = (() => {
   function account() {
     return { ...cached, tier: isPro() ? "pro" : "free", sessionExpired: cached.tier === "pro" && !cached.token && devTier !== "pro" };
   }
-  // Sign-in is mandatory (every tier): signed in = holding a session token.
-  // A rejected refresh clears the token, which sends the UI back to the gate.
-  // The dev Pro flag deliberately doesn't count.
+  // Signed in = holding a session token. The dev Pro flag deliberately
+  // doesn't count.
   function isSignedIn() { return !!cached.token; }
+  // Google sign-in is optional: the Free tier runs on the user's own Gemini /
+  // Claude key or Chrome built-in AI. Flip to true to bring back the
+  // mandatory sign-in gate (a rejected refresh then sends the UI back to it).
+  const SIGN_IN_REQUIRED = false;
+  function isGated() { return SIGN_IN_REQUIRED && !isSignedIn(); }
   function onChange(cb) { changeCbs.push(cb); }
   async function signOut() { await chrome.storage.local.remove("cf_account"); }
 
@@ -162,7 +166,7 @@ const CF_TIERS = (() => {
 
   return {
     FREE_DAILY_LISTINGS, MAX_LISTINGS, MAX_CHOICES_FREE, MAX_CHOICES_PRO, DEFAULT_MAX,
-    load, isPro, isSignedIn, account, onChange, signOut, quota, ads
+    load, isPro, isSignedIn, isGated, account, onChange, signOut, quota, ads
   };
 })();
 // Also reachable as a global property (node vm tests load this file into a

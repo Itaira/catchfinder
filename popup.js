@@ -1,13 +1,13 @@
-// Sign-in is mandatory: until signed in, the popup offers only "Sign in to
-// start" (the worker runs the Google flow); afterwards, "Scan current search".
+// While CF_TIERS.isGated() (off by default — sign-in is optional) the popup
+// offers only "Sign in to start"; otherwise, "Scan current search".
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $("note").textContent = text; $("note").style.display = text ? "block" : "none"; };
 
 function applyGate() {
-  const signedIn = CF_TIERS.isSignedIn();
-  $("signin").hidden = signedIn;
-  $("scan").hidden = !signedIn;
-  $("intro").textContent = signedIn
+  const open = !CF_TIERS.isGated();
+  $("signin").hidden = open;
+  $("scan").hidden = !open;
+  $("intro").textContent = open
     ? "Open a Facebook Marketplace search, then scan it."
     : "Sign in with Google to start. The Free plan costs nothing.";
 }
@@ -27,7 +27,7 @@ document.getElementById("settings").addEventListener("click", () => {
 });
 
 document.getElementById("scan").addEventListener("click", async () => {
-  if (!CF_TIERS.isSignedIn()) return applyGate();
+  if (CF_TIERS.isGated()) return applyGate();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab || !/facebook\.com\/marketplace/.test(tab.url || "")) {
     document.getElementById("note").style.display = "block";

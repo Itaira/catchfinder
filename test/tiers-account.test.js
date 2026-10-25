@@ -54,6 +54,7 @@ if (require.main === module) (async () => {
   c = makeCtx({});
   await c.CF_TIERS.load();
   checks["isSignedIn: no account → false"] = c.CF_TIERS.isSignedIn() === false;
+  checks["sign-in optional: signed out isn't gated"] = c.CF_TIERS.isGated() === false;
   c = makeCtx({ cf_account: { tier: "free", email: "a@b.c", token: "t" } });
   await c.CF_TIERS.load();
   checks["isSignedIn: account with token → true"] = c.CF_TIERS.isSignedIn() === true;

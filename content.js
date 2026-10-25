@@ -358,9 +358,9 @@
   }
 
   // ---- Sign-in gate ----------------------------------------------------------
-  // Sign-in is mandatory for every tier. While signed out the panel shows only
-  // this card (CSS hides everything but the header's brand + close). Driven by
-  // CF_TIERS: a rejected refresh clears the token and the gate returns live.
+  // Only shown while CF_TIERS.isGated() (sign-in is optional by default). When
+  // gated the panel shows only this card (CSS hides everything but the
+  // header's brand + close); a rejected refresh brings the gate back live.
   function setGateMsg(text, isError) {
     const m = gateEl.querySelector(".cf-gate-msg");
     m.textContent = text || "";
@@ -368,7 +368,7 @@
   }
   // → true when the panel is gated.
   function applyGate() {
-    const gated = !CF_TIERS.isSignedIn();
+    const gated = CF_TIERS.isGated();
     panel.classList.toggle("cf-gated", gated);
     gateEl.hidden = !gated;
     if (gated) {
@@ -531,7 +531,7 @@
   }
 
   async function onScan() {
-    if (!CF_TIERS.isSignedIn()) { applyGate(); return; }
+    if (CF_TIERS.isGated()) { applyGate(); return; }
     settings = await chrome.storage.local.get(["cf_intent"]);
     const status = await checkStatus();
     if (!status.ready) {
